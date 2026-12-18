@@ -18,14 +18,14 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ## 立即試用
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.5.0)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.0)
 
-**Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩款公開安裝檔各約 115 MiB，內附 Overtone 和 Apollo。安裝檔尚未簽章。
+**Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩款公開安裝檔各約 126 MiB，內附 Overtone 和 Apollo。安裝檔尚未簽章。
 
-安裝時連網下載 Python（11 MB），首次啟動再從原廠下載並核對執行套件（CPU 約 193 MB、GPU 約 2.59 GB）。保留主控台視窗，若中斷可重開續傳。準備完成後即可離線使用。拖進有權使用的 WAV，在同一拍切換「修復前／修復後」，喜歡再下載。[安裝細節](docs/workflow.md)
+安裝時連網下載 Python（11 MB），首次啟動再從原廠下載並核對執行套件（CPU 約 193 MB、GPU 約 2.59 GB）。保留紙雲進度視窗，若中斷可重開續傳。準備完成後即可離線使用。拖進有權使用的 WAV，按「開始」，在同一拍切換「修復前／修復後」，喜歡再下載。[安裝細節](docs/workflow.md)
 
 - **線上試用**　[Spaces 試用版](space/README.md) 接受可分享的短 WAV，尚未上線。
-- **Colab**　下載[獨立筆記本](colab/AirRestore.ipynb)，在 [Colab](https://colab.research.google.com/) 上傳筆記本，按「全部執行」後選一個能上傳給 Google 的檔案。免費 GPU 依供應狀況而定。
+- **Colab**　下載[獨立筆記本](colab/AirRestore.ipynb)，在 [Colab](https://colab.research.google.com/) 上傳筆記本，按「全部執行」，加入可上傳給 Google 的檔案或公開網址，再按「開始」。可下載整批 ZIP。免費 GPU 依供應狀況而定。
 - **Pinokio**　附安裝及啟動腳本，限制見[工作流程](docs/workflow.md)。
 - **本機**　音檔留在電腦。未隨附權重時，第一次修復會下載 61.6 MB 的 Overtone 模型並核對雜湊。只分析或自動略過時不下載。
 
@@ -35,13 +35,13 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 先找頻譜突然掉落的位置。Overtone 在 48 kHz 預測立體聲，程式對齊後在 44.1 kHz 上扣掉原音，只把濾過的高頻差值混回去。原生 PCM 流程保留取樣率和長度。濾波過渡、量化及防超峰的整體降音量仍可能影響低頻。新增的高頻是模型推估，無法還原母帶。
 
-啟動時會核對兩個官方模型、執行套件與已下載工具的 SHA-256。檔案損毀時會在主控台提示並重新下載，需要連網。[模型來源與授權](NOTICE.md)
+啟動時會核對兩個官方模型、執行套件與已下載工具的 SHA-256。檔案損毀時會重新下載，需要連網。[模型來源與授權](NOTICE.md)
 
-## 本機版貼網址修復
+## 本機版等待列
 
-1. 先選儲存資料夾，預設是 `~/Downloads/AirRestore`。把公開網址貼到拖放區下方就會開始下載。播放清單網址只取第一項。
-2. 程式自動偵測截斷，需要時才補高頻。每次建立新資料夾，保留未重新壓縮的原音軌 `original.mka` 和輸出檔，預設為 `AirRestore.wav`。
-3. 在同一拍切換「修復前／修復後」。要另存一份或重新套用進階設定後，按「下載 WAV」。
+1. 先選儲存資料夾，預設是 `~/Downloads/AirRestore`。拖入多個檔案或貼上多個公開網址。歌單會先讀取曲目，最多 500 首。
+2. 選整批輸出格式、調整順序，按「開始」。可途中追加、暫停下一首、取消當前項目或重試失敗項目。每首各存一個資料夾，連結另保留原音軌 `original.mka`。
+3. 點「資料夾」開啟成品。快速頁預設 MP3 320 kbps，屬有損壓縮，約 20 kHz 以上會衰減。混音或保留最高頻請選 WAV／FLAC。32、44.1、48 kHz 可直接編碼，其他取樣率的 MP3 會轉成 48 kHz。
 
 可嘗試 YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch 隨選影片、Vimeo 等 [yt-dlp 支援的平台](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)。個別網址仍可能失敗，包含 niconico 的加密串流。工具不讀取瀏覽器 Cookie，不處理需登入、付費、受 DRM 保護的內容或直播。Spaces 只收檔案。平台改版時可按「更新 yt-dlp」再重試。[首次下載與使用限制](docs/workflow.md#desktop-links)
 
@@ -49,7 +49,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ### 日本語 · ローカル版で URL から読み込む
 
-保存先を選び、ドロップ欄の下に公開 URL を貼り付けると、ダウンロード・高域の検出・補完が始まります。補完前後を同じ位置で試聴し、WAV を保存できます。プレイリストは先頭の1件だけです。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
+音源や公開 URL をキューに追加し、形式を選んで「開始」を押します。プレイリストは最大500曲です。MP3（320 kbps）、WAV、FLAC を選べます。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
 
 Windows 版は公式の Overtone と Apollo を同梱します。起動時にモデル、実行環境、保存済みのダウンロードツールを SHA-256 で確認し、破損時は通知して再取得します。再取得にはインターネット接続が必要です。
 
@@ -83,7 +83,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 
 ## 給工程師
 
-- 支援 WAV 24-bit、WAV 32-bit float、FLAC 24-bit。交件建議用 float WAV，匯回原起點，關閉自動伸縮。只調混合參數可重用推論快取。
+- 支援 MP3 320 kbps（`--format mp3`）、WAV 24-bit、WAV 32-bit float、FLAC 24-bit。交件建議用 float WAV，匯回原起點，關閉自動伸縮。只調混合參數可重用推論快取。
 - 以 `--model apollo` 比較官方 Apollo。選配的 Lew Universal 僅限非商用，授權來源尚有疑義，原始碼與 pip 不含權重。詳見[授權說明](NOTICE.md)。
 - [重做示範](docs/assets/demo_audio/SOURCES.md) · [數據](docs/assets/demo_audio/metrics.json) · [全頻與差值比較](docs/assets/demo_audio/comparison.png) · [測試](CONTRIBUTING.md)
 

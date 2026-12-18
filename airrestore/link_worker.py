@@ -71,7 +71,7 @@ def check(info, *, incomplete=False):
         raise ValueError("limit exceeded")
 
 
-def extract(url, deno):
+def extract(url, deno, playlist=False):
     validate(url)
     from yt_dlp import YoutubeDL
     from yt_dlp.globals import plugin_dirs
@@ -92,6 +92,9 @@ def extract(url, deno):
     def progress(data):
         if data.get("downloaded_bytes", 0) > LIMIT:
             raise ValueError("too large")
+        total = data.get("total_bytes") or data.get("total_bytes_estimate")
+        if total and not Path("total").exists():
+            Path("total").write_text(str(int(total)), encoding="ascii")
         if data["status"] == "finished":
             files.append(Path(data["filename"]))
 
@@ -112,6 +115,26 @@ def extract(url, deno):
                 no_warnings=True, noprogress=True, hls_prefer_native=True,
                 ffmpeg_location="disabled", js_runtimes={"deno": {"path": deno}} if deno else {},
                 remote_components=set(), enable_file_urls=False, allow_unplayable_formats=False)
+    if playlist:
+        # Metadata only. All media still goes through the original one-track process.
+        opts.update(noplaylist=False, extract_flat="in_playlist", playlist_items="1:501",
+                    max_downloads=None, match_filter=None)
+        with PublicMedia(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            check({k: info.get(k) for k in ("availability", "has_drm", "hls_aes")})
+            items = []
+            for row in info.get("entries") or ():
+                if len(items) >= 500:
+                    raise ValueError("limit exceeded")
+                if not row:
+                    continue
+                target = row.get("webpage_url") or row.get("url")
+                validate(target)
+                items.append({"link": target, "name": str(row.get("title") or target)[:180]})
+            if not items:
+                raise ValueError("unsupported")
+            print(json.dumps(items, ensure_ascii=True))
+            return
     with PublicMedia(opts) as ydl:
         try:
             ydl.extract_info(url, download=True)
@@ -137,7 +160,7 @@ if __name__ == "__main__":
 
     sys.addaudithook(sandbox)
     try:
-        extract(json.load(sys.stdin), deno)
+        extract(json.load(sys.stdin), deno, sys.argv[3:] == ["playlist"])
     except Exception as exc:
         print(classify(exc))
         sys.exit(1)

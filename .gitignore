@@ -108,5 +108,6 @@ dist/
 !/airrestore/OVERTONE_LICENSE.txt
 !/airrestore/overtone-base.json
 !/tests/classic_failure.js
+!/tests/queue_ui.js
 !/windows/wheels.json
 private/

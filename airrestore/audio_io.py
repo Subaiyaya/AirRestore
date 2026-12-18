@@ -9,6 +9,7 @@ import soundfile as sf
 
 FORMATS = {
     # key: (soundfile format, subtype, extension, clips?)
+    "mp3": ("MP3", "MPEG_LAYER_III", ".mp3", True),
     "wav24": ("WAV", "PCM_24", ".wav", True),
     "wav32f": ("WAV", "FLOAT", ".wav", False),
     "flac24": ("FLAC", "PCM_24", ".flac", True),
@@ -99,7 +100,37 @@ def write(path, x, sr, fmt="wav24", bypass=False):
     x, info = protect(x, bypass and safe)
     info["output_subtype"] = subtype
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with sf.SoundFile(path, "w", samplerate=sr, channels=x.shape[0], format=sfmt, subtype=subtype) as stream:
-        for a in range(0, x.shape[1], 1 << 19):
-            stream.write(np.ascontiguousarray(x[:, a:a+(1 << 19)].T))
+    options = {}
+    if fmt == "mp3":
+        # MPEG-1 Layer III supports 32/44.1/48 kHz. Preserve native rates when possible.
+        if sr not in (32000, 44100, 48000):
+            from math import gcd
+            from scipy.signal import resample_poly
+            g = gcd(48000, sr)
+            x = resample_poly(x, 48000//g, sr//g, axis=-1, window=("kaiser", 12))
+            sr = 48000
+        options.update(bitrate_mode="CONSTANT", compression_level=0.0)
+        info.update(output_sr=sr, output_samples=x.shape[1])
+
+    def encode(samples):
+        with sf.SoundFile(path, "w", samplerate=sr, channels=samples.shape[0], format=sfmt,
+                          subtype=subtype, **options) as stream:
+            for a in range(0, samples.shape[1], 1 << 19):
+                stream.write(np.ascontiguousarray(samples[:, a:a+(1 << 19)].T))
+
+    encode(x)
+    if fmt == "mp3":
+        # Lossy encoding may move peaks. Measure the actual decoded result.
+        decoded, _ = sf.read(path, dtype="float32", always_2d=True)
+        peak = true_peak(decoded.T)
+        if peak >= 1.0:
+            # Re-encode the original PCM with headroom, never an MP3 transcode.
+            gain = 10**(-.5/20)/peak
+            encode(x*gain)
+            info["gain_db"] += float(20*np.log10(gain))
+            decoded, _ = sf.read(path, dtype="float32", always_2d=True)
+            peak = true_peak(decoded.T)
+        x = decoded.T
+        info.update(true_peak_dbtp=round(20*np.log10(max(peak, 1e-12)), 5),
+                    clipped=bool(np.max(np.abs(x)) > 1), output_samples=x.shape[1])
     return {"peak_dbfs": round(peak_dbfs(x), 2), "clipped": False, **info}

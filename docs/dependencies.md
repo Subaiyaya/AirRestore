@@ -56,7 +56,7 @@ This separate interpreter is neither installed by pip install . nor included in 
 | [fastjsonschema](https://pypi.org/project/fastjsonschema/2.22.3/) | 2.22.3 | BSD-3-Clause |
 | [filelock](https://pypi.org/project/filelock/4.3.2/) | 4.3.2 | MIT |
 | [google-auth](https://pypi.org/project/google-auth/2.63.1/) | 2.63.1 | Apache 2.0 |
-| [google-auth-oauthlib](https://pypi.org/project/google-auth-oauthlib/1.5.0/) | 1.5.0 | Apache 2.0 |
+| [google-auth-oauthlib](https://pypi.org/project/google-auth-oauthlib/1.6.0/) | 1.6.0 | Apache 2.0 |
 | [google-colab-cli](https://pypi.org/project/google-colab-cli/0.8.0/) | 0.8.0 | Apache-2.0 |
 | [html2text](https://pypi.org/project/html2text/2025.4.15/) | 2025.4.15 | GPL-3.0-or-later |
 | [idna](https://pypi.org/project/idna/3.20/) | 3.20 | BSD-3-Clause |
@@ -112,13 +112,13 @@ GPU package differences include torch 2.6.0+cu124, SymPy 1.13.1 and no setuptool
 
 [safetensors 0.8.0](https://pypi.org/project/safetensors/0.8.0/) is Apache-2.0. Overtone base code and weights are now required by default. See NOTICE.md for the optional non-commercial Lew build.
 
-## Windows 1.5.0
+## Windows 1.6.0
 
 The installer contains no third-party runtime binaries. During setup the embedded CPython ZIP is fetched from python.org. At first launch the selected wheels are downloaded directly from files.pythonhosted.org and, for the GPU edition, download-r2.pytorch.org. Check windows/wheels.json (wheels.json after installation) for exact URLs, versions and SHA-256 values. The user's extracted wheels retain upstream license files, including libsndfile COPYING. The installer never republishes the download cache. GPU users should review the [CUDA 12.4.1 terms](https://docs.nvidia.com/cuda/archive/12.4.1/eula/index.html) and [cuDNN 9.1 terms](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.1.0/reference/eula.html). Choose CPU if you do not want those components. Local files work offline after first launch while bundled models and runtime files are intact. Link imports require additional network access.
 
 ## Startup checks
 
-Both public installers contain the unmodified official models listed in [NOTICE](../NOTICE.md). On startup the desktop checks the SHA-256 of the two bundled files, the installed runtime tree and cached link tools. Model files and the initial tools are checked against application pins. For the runtime and future tool updates, a local tree digest is recorded after unpacking verified upstream downloads. This detects corruption, not an attacker who replaces both data and local verification records. The console reports damage and the program retrieves replacements before use. If repair fails, check connectivity and free space and restart. Optional tool failures leave local file processing available. Derived audio is verified on demand, then recomputed from the input if needed.
+Both public installers contain the unmodified official models listed in [NOTICE](../NOTICE.md). On startup the desktop checks the SHA-256 of the two bundled files, the installed runtime tree and cached link tools. Model files and the initial tools are checked against application pins. For the runtime and future tool updates, a local tree digest is recorded after unpacking verified upstream downloads. This detects corruption, not an attacker who replaces both data and local verification records. A fresh runtime records SHA-256 from the extracted bytes while writing each file, checks the installed paths and sizes, and verifies the full tree from disk on later starts. The program retrieves replacements for damaged files before use. If repair fails, check connectivity and free space and restart. Optional tool failures leave local file processing available. Derived audio is verified on demand, then recomputed from the input if needed.
 
 ## Optional link tools
 

@@ -53,7 +53,15 @@ def process(folder, source, params, public, cfg, factory, progress):
         ai = pipeline.ai_stage(x, sr, factory(), progress=lambda f, t: progress("ai", f))
     stats = pipeline.render_file(source, result, params, factory, cfg,
                                  lambda stage, f, t: progress(stage, f), model_out=ai)
-    y, _ = audio_io.decode(result)
+    if params["format"] == "mp3":
+        decoded, rate = sf.read(result, dtype="float32", always_2d=True)
+        y = decoded.T
+        if rate != sr:
+            y = pipeline.resample(y, rate, sr, n_out=x.shape[1], precise=True)
+        if y.shape != x.shape:
+            raise ValueError("MP3 length mismatch")
+    else:
+        y, _ = audio_io.decode(result)
     f, before = spectrum(x, sr)
     _, after = spectrum(y, sr)
     dry = folder / "original.wav"
@@ -66,6 +74,7 @@ def process(folder, source, params, public, cfg, factory, progress):
         return float(values[:, (hz >= 80) & (hz < 14000)].sum())
     baseline = power(x)
     meta["null_db"] = round(10 * np.log10(max(power(y-x)/baseline, 1e-16)), 1) if baseline else None
+    meta["output_sr"] = stats.get("output_sr", sr)
     meta.update(freq=f, before=before, after=after, dry=dry.stat().st_size,
                 size=result.stat().st_size, ext=result.suffix, done=True)
     return meta, dry, result
@@ -75,7 +84,7 @@ def process(folder, source, params, public, cfg, factory, progress):
 slots = threading.BoundedSemaphore(3)
 
 
-def handle(handler, public, cfg, factory, lock, *, remote=False):
+def handle(handler, public, cfg, factory, lock, *, remote=False, save_local=False):
     import shutil
     try:
         size = int(handler.headers.get("Content-Length", "0"))
@@ -88,6 +97,10 @@ def handle(handler, public, cfg, factory, lock, *, remote=False):
             cfg = pipeline.load_config(engine)
             local_factory = factory
             factory = lambda: local_factory(cfg)
+        if save_local:
+            if public:
+                raise ValueError("desktop only")
+            destination = links.OUTPUT
         if remote:
             if public or not 0 < size <= 16384:
                 raise ValueError("desktop only")
@@ -132,8 +145,10 @@ def handle(handler, public, cfg, factory, lock, *, remote=False):
             with lock:
                 meta, dry, result = process(folder, source, params, public, cfg, factory,
                     lambda stage, f, eta=None: emit({"stage": stage, "fraction": f, "eta": eta}))
-            if remote:
-                meta["saved"] = links.save(destination, original, result)
+            if remote or save_local:
+                emit({"stage": "saving"})
+                meta["saved"] = links.save(destination, original if remote else None, result)
+                meta["folderKey"] = links.remember(meta["saved"])
             emit(meta)
             for path in (dry, result):
                 with path.open("rb") as src:

@@ -65,10 +65,12 @@ const path = require('node:path');
     await page.fill('#link','https://example.org/song');
     await page.locator('#link').evaluate(el => el.dispatchEvent(
       new InputEvent('input',{inputType:'insertFromPaste'})));
+    assert.equal(calls,0);
+    await page.click('#begin');
     await page.waitForFunction(() => document.querySelector('#err').textContent.length > 0);
     assert.match(await page.textContent('#err'),/登入/);
-    assert.equal(await page.textContent('#openLink'),'重試');
-    await page.click('#openLink');
+    assert.equal(await page.textContent('[data-action=retry]'),'重試');
+    await page.click('[data-action=retry]');
     await page.waitForSelector('#done:not([hidden])');
     assert.match(await page.textContent('#saved'),/AirRestore-test/);
     assert.ok(await page.isVisible('#play'));

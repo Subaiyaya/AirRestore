@@ -1,10 +1,10 @@
 [Setup]
 AppId=AirRestore-WebSetup-{#Edition}
 AppName=AirRestore {#Edition}
-AppVersion=1.5.0
+AppVersion=1.6.0
 VersionInfoProductName=AirRestore
-VersionInfoVersion=1.5.0.0
-VersionInfoProductVersion=1.5.0.0
+VersionInfoVersion=1.6.0.0
+VersionInfoProductVersion=1.6.0.0
 AppPublisher=AirRestore contributors
 DefaultDirName={localappdata}\Programs\AirRestore-WebSetup-{#Edition}
 DefaultGroupName=AirRestore
@@ -14,8 +14,8 @@ PrivilegesRequired=lowest
 UninstallDisplayName=AirRestore {#Edition}
 OutputDir=..\dist
 OutputBaseFilename=AirRestore-{#Edition}-Setup
-Compression=lzma2/fast
-SolidCompression=yes
+Compression=none
+SolidCompression=no
 WizardStyle=modern
 DisableProgramGroupPage=yes
 DisableDirPage=no
@@ -29,16 +29,24 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"
 Source: "{tmp}\python-runtime\*"; DestDir: "{app}"; ExternalSize: 21665567; Flags: external recursesubdirs ignoreversion
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\AirRestore {#Edition}"; Filename: "{app}\python.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"
-Name: "{autodesktop}\AirRestore {#Edition}"; Filename: "{app}\python.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\AirRestore {#Edition}"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"
+Name: "{autodesktop}\AirRestore {#Edition}"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Tasks: desktopicon
 [Run]
-Filename: "{app}\python.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Description: "Open AirRestore"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Description: "Open AirRestore"; Flags: nowait postinstall skipifsilent
 
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\AirRestoreRuntime"
 
 [Code]
+var
+  PythonPage: TDownloadWizardPage;
+
+procedure InitializeWizard;
+begin
+  PythonPage := CreateDownloadPage('AirRestore', 'Preparing Python (11 MB)', nil);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ExitCode: Integer;
@@ -46,8 +54,15 @@ var
 begin
   Result := '';
   try
-    DownloadTemporaryFile('https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip',
-      'python.zip', '009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b', nil);
+    PythonPage.Clear;
+    PythonPage.Add('https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip',
+      'python.zip', '009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b');
+    PythonPage.Show;
+    try
+      PythonPage.Download;
+    finally
+      PythonPage.Hide;
+    end;
     Cmd := '-NoProfile -NonInteractive -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; ' +
       '[System.IO.Compression.ZipFile]::ExtractToDirectory(''python.zip'', ''python-runtime'')"';
     if not FileExists(ExpandConstant('{tmp}\python-runtime\python.exe')) then

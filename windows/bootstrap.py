@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import time
+import threading
 import urllib.request
 import urllib.parse
 import zipfile
@@ -31,7 +32,7 @@ def dependency_list(edition):
     return {k: v for k, v in lock.items() if k not in skip}
 
 
-def fetch(cache, item):
+def fetch(cache, item, advance=None):
     url, size, sha = item["url"], item["size"], item["sha256"]
     if urllib.parse.urlsplit(url).scheme != "https" or urllib.parse.urlsplit(url).hostname not in (
             "files.pythonhosted.org", "download-r2.pytorch.org"):
@@ -39,6 +40,8 @@ def fetch(cache, item):
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / (sha + ".whl")
     if target.exists() and target.stat().st_size == size and digest(target) == sha:
+        if advance:
+            advance(size)
         return target
     # Persist completed ranges across interruptions. No archive is loaded before verification.
     partdir = cache / (sha + ".parts")
@@ -49,7 +52,10 @@ def fetch(cache, item):
         path = partdir / str(index)
         a, b = index*CHUNK, min(size, (index+1)*CHUNK)
         if path.is_file() and path.stat().st_size == b-a:
+            if advance:
+                advance(b-a)
             return path
+        best = 0
         for attempt in range(4):
             try:
                 req = urllib.request.Request(url)
@@ -58,7 +64,15 @@ def fetch(cache, item):
                 with urllib.request.urlopen(req, timeout=90) as r:
                     if count > 1 and r.headers.get("Content-Range") != f"bytes {a}-{b-1}/{size}":
                         raise OSError("Bad Content-Range")
-                    blob = r.read(b-a+1)
+                    blob = bytearray()
+                    while len(blob) < b-a:
+                        block = r.read(min(256 << 10, b-a-len(blob)+1))
+                        if not block:
+                            break
+                        blob.extend(block)
+                        if advance and len(blob) > best:
+                            advance(len(blob)-best)
+                            best = len(blob)
                     if len(blob) != b-a:
                         raise OSError("Short download")
                 path.write_bytes(blob)
@@ -71,25 +85,27 @@ def fetch(cache, item):
     with tempfile.NamedTemporaryFile(delete=False, dir=cache) as temp:
         tmp = Path(temp.name)
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool, tmp.open("wb") as f:
-            for i, path in enumerate(pool.map(download, range(count)), 1):
-                f.write(path.read_bytes())
-                if count > 1:
-                    print(f"\r  {100*i/count:.0f}% ", end="", flush=True)
+        # Only one large wheel per edition. Bound parallelism for the smaller ones.
+        workers = 6 if size > 100 << 20 else 1
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool, tmp.open("wb") as f:
+            for path in pool.map(download, range(count)):
+                data = path.read_bytes()
+                f.write(data)
         if digest(tmp) != sha:
             shutil.rmtree(partdir)
             raise ValueError("Package SHA-256 mismatch. Restart to download again.")
         os.replace(tmp, target)
         shutil.rmtree(partdir)
-        print("verified", flush=True)
         return target
     finally:
         tmp.unlink(missing_ok=True)
 
 
-def unpack(wheel, folder):
-    # These exact purelib/platlib wheels need no generated CLI shims or build metadata.
+def unpack(wheel, folder, progress=None, extracted=None):
+    # One ZipFile shares its read lock, while inflate and filesystem writes can overlap.
     with zipfile.ZipFile(wheel) as archive:
+        entries = []
+        parents = set()
         for info in archive.infolist():
             parts = info.filename.split("/")
             if info.is_dir():
@@ -101,22 +117,56 @@ def unpack(wheel, folder):
             if any(not x or x in (".", "..") or ":" in x or "\\" in x for x in parts):
                 raise ValueError("Invalid wheel member")
             dest = folder.joinpath(*parts)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info) as src, dest.open("xb") as dst:
-                shutil.copyfileobj(src, dst, 1 << 20)
+            parents.add(dest.parent)
+            entries.append((info, dest))
+        for parent in parents:
+            parent.mkdir(parents=True, exist_ok=True)
+
+        def extract(batch):
+            for info, dest in batch:
+                h = hashlib.sha256()
+                with archive.open(info) as src, dest.open("xb") as dst:
+                    while data := src.read(1 << 20):
+                        dst.write(data)
+                        h.update(data)
+                        if progress:
+                            progress(len(data))
+                if extracted is not None:
+                    extracted[dest] = (info.file_size, h.hexdigest())
+
+        if not progress:
+            extract(entries)
+            return
+        # Schedule large CUDA DLLs first, then batch small Python files.
+        entries.sort(key=lambda pair: -pair[0].file_size)
+        total = sum(info.file_size for info, _ in entries)
+        progress(0, total)
+        big = sum(info.file_size >= 1 << 20 for info, _ in entries)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            batches = [[item] for item in entries[:big]]
+            batches.extend(entries[i:i+48] for i in range(big, len(entries), 48))
+            for _ in pool.map(extract, batches):
+                pass
 
 
-def provision(root, edition):
+def provision(root, edition, report=print):
     deps = dependency_list(edition)
     key = hashlib.sha256(json.dumps(deps, sort_keys=True).encode()).hexdigest()[:20]
     runtime = root / "AirRestoreRuntime"
     ready = runtime / key
+    check_start = time.monotonic()
+
+    def checking(index, total):
+        fraction = index/total
+        report(f"核對檔案  ·  SHA-256   {index}/{total}", fraction,
+               (time.monotonic()-check_start)*(1/fraction-1))
+
     if ready.exists():
-        print("正在核對執行套件的 SHA-256，請稍候。 Checking runtime files…", flush=True)
-    if integrity.verified(ready):
+        report("正在核對執行套件 SHA-256  ·  Checking runtime")
+    if integrity.verified(ready, progress=checking):
         return ready
     if ready.exists():
-        print("執行套件快取未通過 SHA-256 核對，正在重新取得，請保持網路連線。", flush=True)
+        report("執行套件損毀，正在修復  ·  Repairing runtime")
     runtime.mkdir(exist_ok=True)
     cache = runtime / "download"
     print(f"Preparing {edition} runtime ({sum(x['size'] for x in deps.values())/1e6:.0f} MB). "
@@ -126,12 +176,63 @@ def provision(root, edition):
     with tempfile.TemporaryDirectory(dir=runtime) as tmp:
         folder = Path(tmp) / "packages"
         folder.mkdir()
-        for i, (name, item) in enumerate(deps.items(), 1):
-            print(f"[{i}/{len(deps)}] {name}", flush=True)
-            wheel = fetch(cache, item)
-            unpack(wheel, folder)
-        print("正在建立已驗證套件的 SHA-256 紀錄。 Verifying installed files…", flush=True)
-        integrity.activate(folder, ready, integrity.tree_digest(folder))
+        total = sum(item["size"] for item in deps.values())
+        extracted = {}
+        received = 0
+        last_refresh = 0
+        started = time.monotonic()
+        lock = threading.Lock()
+
+        def advance(n):
+            nonlocal received, last_refresh
+            with lock:
+                received += n
+                now = time.monotonic()
+                if now - last_refresh < .25 and received < total:
+                    return
+                last_refresh = now
+                if received == total:
+                    report("核對下載套件  ·  Checking SHA-256")
+                    return
+                eta = (now-started)*(total-received)/received if received > 0 else None
+                report(f"下載及核對套件  ·  Downloading {received/1e6:.0f}/{total/1e6:.0f} MB",
+                       received/total, eta)
+
+        def install(pair):
+            name, item = pair
+            wheel = fetch(cache, item, advance)
+            if item["size"] < 100 << 20:
+                unpack(wheel, folder, extracted=extracted)
+                return
+            size = done = 0
+            last = begin = time.monotonic()
+
+            def extract_progress(n, length=None):
+                nonlocal size, done, last
+                with lock:
+                    done += n
+                    now = time.monotonic()
+                    if length is not None:
+                        size = length
+                    elif now-last < .2 and done < size:
+                        return
+                    last = now
+                    eta = (now-begin)*(size-done)/done if done else None
+                    report(f"解壓縮  ·  Extracting {name.split('==')[0]}  {done/1e6:.0f}/{size/1e6:.0f} MB",
+                           done/max(1, size), eta)
+            unpack(wheel, folder, extract_progress, extracted)
+            with lock:
+                if received < total:
+                    report(f"下載其餘套件  ·  Downloading {received/1e6:.0f}/{total/1e6:.0f} MB",
+                           received/total)
+
+        report(f"準備 {edition} 套件  ·  Downloading {total/1e6:.0f} MB")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            for _ in pool.map(install, sorted(deps.items(), key=lambda p: -p[1]["size"])):
+                pass
+        report("核對已安裝檔案 SHA-256  ·  Verifying files")
+        check_start = time.monotonic()
+        integrity.activate(folder, ready, integrity.tree_digest(folder, checking, extracted=extracted))
     shutil.rmtree(cache, ignore_errors=True)
     return ready
 

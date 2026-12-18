@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "airrestore"
-version = "1.5.0"
+version = "1.6.0"
 description = "Restore missing high frequencies in backing tracks with a cutoff-aware Overtone residual."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND CC-BY-SA-4.0 AND Apache-2.0 AND CC-BY-4.0"
 license-files = ["LICENSE", "airrestore/APOLLO_LICENSE.txt", "airrestore/OVERTONE_LICENSE.txt", "NOTICE.md"]
-dependencies = ["numpy>=1.26", "scipy>=1.12", "soundfile>=0.12.1", "torch>=2.6", "safetensors>=0.5"]
+dependencies = ["numpy>=1.26", "scipy>=1.12", "soundfile>=0.14.0", "torch>=2.6", "safetensors>=0.5"]
 
 [project.optional-dependencies]
 demo = ["matplotlib>=3.8"]

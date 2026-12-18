@@ -43,10 +43,26 @@ table{border-collapse:collapse;width:100%;font-size:13px} td,th{border-bottom:1p
 details summary{cursor:pointer;color:var(--dim)}
 .legend{display:flex;gap:16px;font-size:12px;color:var(--dim);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+/* Cut paper and sky, shared with the quick page. */
+:root{--bg:#f6f1e7;--panel:#fffdf7;--line:#cbbfae;--fg:#1e2433;--dim:#535564;--acc:#3a6cb0;--ok:#226245;--bad:#993323}
+body{background:url(/art/cloud_sky_0.png) right -70px top -60px/420px auto no-repeat fixed,url(/art/cloud_floral_0.png) left -120px bottom -65px/360px auto no-repeat fixed,url(/art/paper_white.png) var(--bg)}
+main,header{max-width:1340px;margin:auto}header{align-items:center;justify-content:space-between;border:0}
+header a,header button{color:var(--fg);background:#fffdf7;padding:6px 12px;border:1px solid var(--fg);border-radius:20px}
+section{border:1px solid #1e2433;border-radius:14px;box-shadow:3px 4px 0 #1e243322}
+h2{color:var(--fg);display:inline-block;background:#ead8b5;padding:2px 12px;transform:rotate(-1deg)}
+button,input[type=text],input[type=number],select,.bar{background:#fff;color:var(--fg)}
+button.primary,.ab button.on{background:var(--acc);color:white}button.warn{background:#feece4}
+.msg.info{background:#e6f1fb}.msg.ok{background:#e2f3e7}.msg.err{background:#ffe9e1}
+.bar>div{background:var(--acc)}input[type=range]{accent-color:var(--acc)}
+@media(max-width:900px){main{display:block;padding:10px}.row{flex-wrap:wrap}.row input{min-width:0}section{overflow:auto}}
 </style>
 </head>
 <body>
-<header><h1>AirRestore 高頻修復</h1><span>YouTube 伴奏高頻截斷與空氣感修復（Overtone＋只補截斷頻率以上）</span></header>
+<header><img width="188" src="/art/logo-light.svg" alt="AirRestore"><button id="showQueue">檔案與連結等待列</button></header>
+<dialog id="batchDialog" style="width:min(96vw,760px);padding:10px;border:1px solid #1e2433;border-radius:18px;background:#f6f1e7">
+<form method="dialog" style="text-align:right"><button>收起等待列</button></form>
+<iframe id="batchFrame" title="等待列" style="width:100%;height:80vh;border:0"></iframe>
+</dialog>
 <main>
 <div>
   <section>
@@ -58,7 +74,7 @@ details summary{cursor:pointer;color:var(--dim)}
     <div class="row"><input type="text" id="inPath" placeholder="輸入音檔完整路徑（可直接貼上）"><button id="btnIn">選擇輸入</button></div>
     <div class="row"><input type="text" id="outPath" placeholder="輸出路徑（空白＝與輸入同資料夾，檔名加 _AirRestore）"><button id="btnOut">選擇輸出</button></div>
     <div class="row"><label>輸出格式</label>
-      <select id="fmt"><option value="wav24">WAV 24-bit（預設）</option><option value="wav32f">WAV 32-bit float（不會削波）</option><option value="flac24">FLAC 24-bit</option></select>
+      <select id="fmt"><option value="wav24">WAV 24-bit（預設）</option><option value="mp3">MP3 · 320 kbps</option><option value="wav32f">WAV 32-bit float（不會削波）</option><option value="flac24">FLAC 24-bit</option></select>
       <button id="btnAnalyze" class="primary">分析</button>
     </div>
     <div id="fileMsg" class="msg"></div>
@@ -192,7 +208,7 @@ async function analyze(){
   msg($('#fileMsg'),'info','分析中…'); $('#btnAnalyze').disabled = true;
   try {
     ana = await api('/api/analyze', {path: p}); pvSpec = null; lastAir = ana.airmatch || null;
-    if (!$('#outPath').value) $('#outPath').placeholder = '空白＝' + ana.default_output;
+    if (!$('#outPath').value) updateExtension();
     $('#kCut').textContent = ana.detected ? `${kHz(ana.cutoff_hz)}（可信度 ${(ana.confidence*100).toFixed(0)}%）` : '未偵測到截斷';
     $('#kInfo').textContent = `${ana.sr} Hz・${ana.channels} 聲道・${fmtT(ana.duration_s)}・峰值 ${ana.peak_dbfs.toFixed(1)} dBFS`;
     updateXo(); setCache(ana.cached);
@@ -249,6 +265,18 @@ function play(k){
 document.querySelectorAll('.ab button[data-k]').forEach(b => b.onclick = () => { if (auds[b.dataset.k].src) play(b.dataset.k); });
 $('#btnStop').onclick = stopAll;
 
+document.getElementById('showQueue').onclick=()=>{
+ const frame=document.getElementById('batchFrame');
+ if(!frame.getAttribute('src'))frame.src='/quick?queue';
+ document.getElementById('batchDialog').showModal();
+};
+function updateExtension(){
+ const suffix={mp3:'.mp3',flac24:'.flac',wav24:'.wav',wav32f:'.wav'}[$('#fmt').value];
+ const field=$('#outPath');
+ field.value=field.value.replace(/\.(wav|mp3|flac)$/i,suffix);
+ if(ana)field.placeholder='空白＝'+ana.default_output.replace(/\.(wav|mp3|flac)$/i,suffix)
+}
+$('#fmt').onchange=updateExtension;
 // queue / render
 function drawQueue(){
   $('#qBody').innerHTML = '';

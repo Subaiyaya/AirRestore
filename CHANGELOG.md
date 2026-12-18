@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.0
+
+- Windows progress card, parallel package delivery and streamed installation hashes.
+- Desktop file and URL queue with playlist expansion, pause, cancellation, retry and folder access. Colab includes a batch queue and ZIP export.
+- Quick mode and Colab default to MP3 at 320 kbps. WAV and FLAC remain available. The CLI and classic panel retain WAV defaults.
+
 ## 1.5.0 · 2026-12-18
 
 - Added desktop-only paste-to-download, automatic cutoff detection and repair, A/B playback and WAV export. Preserve the original audio stream and first output in a fresh folder.

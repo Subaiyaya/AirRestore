@@ -84,7 +84,7 @@ class Downloader(unittest.TestCase):
         public = self.start(Trial)
         local = self.start(server.Handler)
         with patch.object(links, "retrieve") as retrieve:
-            for path in ("/link", "/link/folder", "/link/update"):
+            for path in ("/link", "/link/folder", "/link/update", "/link/file", "/link/list", "/link/open"):
                 for base, code in ((public, 404), (local, 403)):
                     with self.assertRaises(urllib.error.HTTPError) as err:
                         self.post(base, path, "https://example.org")

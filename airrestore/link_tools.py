@@ -1,4 +1,5 @@
 """Local, optional downloader tools. No pip, shell, PATH edits or package install scripts."""
+from concurrent.futures import ThreadPoolExecutor
 import base64
 import hashlib
 import json
@@ -33,6 +34,35 @@ FFMPEG = ("https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5
 DENO = ("https://registry.npmjs.org/@deno/win32-x64/-/win32-x64-2.9.9.tgz",
         base64.b64decode("8SHHdnMa5+71OWTIGf2bcGFVqMkhwTLWW9EFVixL7Js6aMr+oAik9tHbk5aV0Sinwrg4+UnOPSBq9zoF47nnqA==").hex())
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def ranges(path, url, size, digest, notify):
+    """Parallel, bounded reads only for pinned binaries. Keep a serial CDN fallback."""
+    width = 4 << 20
+
+    def read(a):
+        b = min(a + width, size)
+        req = urllib.request.Request(url, headers={"Range": f"bytes={a}-{b-1}"})
+        with urllib.request.urlopen(req, timeout=45) as response:
+            if response.headers.get("Content-Range") != f"bytes {a}-{b-1}/{size}":
+                raise OSError("range unavailable")
+            data = response.read(b-a+1)
+            if len(data) != b-a:
+                raise OSError("short range")
+            if notify:
+                notify(a, len(data))
+            return data
+
+    h = hashlib.new("sha512" if len(digest) == 128 else "sha256")
+    try:
+        with ThreadPoolExecutor(max_workers=5) as pool, path.open("wb") as out:
+            for data in pool.map(read, range(0, size, width)):
+                out.write(data)
+                h.update(data)
+    except OSError:
+        return fetch(path, url, digest)
+    if h.hexdigest() != digest:
+        raise ValueError("checksum")
 
 
 def fetch(path, url, digest):
@@ -132,7 +162,10 @@ def binary_path(root, name):
     return root / (name + "-" + spec[1][:12] + ".exe")
 
 
-def executable(root, name):
+BINARY_SIZE = {"ffmpeg": 38893844, "deno": 44047069}
+
+
+def executable(root, name, notify=None):
     if sys.platform != "win32":
         exe = shutil.which(name)
         if not exe:
@@ -146,7 +179,10 @@ def executable(root, name):
             print(f"{name} 快取損毀，正在重新下載並核對 SHA-256。", flush=True)
         with tempfile.TemporaryDirectory(dir=root) as temp:
             archive = Path(temp)/"download"
-            fetch(archive, *spec)
+            if notify:
+                ranges(archive, spec[0], BINARY_SIZE[name], spec[1], notify)
+            else:
+                fetch(archive, *spec)
             binary = Path(temp)/"binary"
             with binary.open("wb") as out:
                 if name == "ffmpeg":

@@ -96,7 +96,7 @@ def build(edition, prepare):
                 target.parent.mkdir(exist_ok=True, parents=True)
                 shutil.copyfile(f, target)
         for file in ("LICENSE", "NOTICE.md", "docs/dependencies.md", "windows/start.py",
-                     "windows/bootstrap.py", "windows/wheels.json"):
+                     "windows/card.py", "windows/bootstrap.py", "windows/wheels.json"):
             shutil.copyfile(ROOT/file, dest/("AirRestore-LICENSE.txt" if file=="LICENSE" else Path(file).name))
         (dest/"edition.txt").write_text(edition, encoding="ascii")
         check_payload(dest, include_lew)

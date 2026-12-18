@@ -22,7 +22,11 @@ const path=require('node:path');
  const folder=path.resolve(__dirname,'../docs/assets/demo_audio');
  const exportDir=process.env.AIRRESTORE_TEST_OUT;
  if(exportDir)await page.screenshot({path:path.join(exportDir,'idle.png')});
+ assert.equal(await page.inputValue('#firstFmt'),'mp3');
+ await page.selectOption('#firstFmt','wav24');
+ assert.equal(await page.inputValue('#fmt'),'wav24');
  await page.setInputFiles('#files',path.join(folder,'before.wav'));
+ if(!pub){assert.ok(await page.isHidden('#busy'));await page.click('#begin')}
  await page.waitForFunction(()=>!document.getElementById('done').hidden || document.getElementById('err').textContent.length>0,null,{timeout:360000});
  assert.equal(await page.textContent('#err'),'');
  assert.match(await page.textContent('#diagnosis'),/15.0/);
@@ -47,10 +51,12 @@ const path=require('node:path');
  if(exportDir)await down.saveAs(path.join(exportDir,'result.wav'));
  await page.click('#again');
  await page.setInputFiles('#files',path.join(folder,'reference.wav'));
+ if(!pub)await page.click('#begin');
  await page.waitForSelector('#done:not([hidden])',{timeout:60000});
  assert.match(await page.textContent('#diagnosis'),/No repair/);
  if(!pub){
   await page.click('#again');
+  await page.click('#clear');
   const dt=await page.evaluateHandle(()=>new DataTransfer());
   const data=require('node:fs').readFileSync(path.join(folder,'reference.wav')).toString('base64');
   await page.evaluate(([d,b64])=>{
@@ -58,6 +64,8 @@ const path=require('node:path');
    for(const f of ['a.wav','b.wav'])d.items.add(new File([b],f,{type:'audio/wav'}))
   },[dt,data]);
   await page.dispatchEvent('#drop','drop',{dataTransfer:dt});
+  assert.equal(await page.locator('#songs .song').count(),2);
+  await page.click('#begin');
   await page.waitForFunction(()=>document.querySelectorAll('#list a').length===2);
   assert.deepEqual(await page.locator('#list a').evaluateAll(links=>links.map(l=>l.download)),['a_AirRestore.wav','b_AirRestore.wav']);
  }

@@ -90,7 +90,7 @@ def native_dialog(kind, initial=None, fmt="wav24"):
                 p = filedialog.asksaveasfilename(
                     parent=root, title="選擇輸出檔案", defaultextension=ext,
                     initialdir=os.path.dirname(init) or None, initialfile=os.path.basename(init) or None,
-                    filetypes=[("WAV", "*.wav"), ("FLAC", "*.flac")])
+                    filetypes=[("WAV", "*.wav"), ("FLAC", "*.flac"), ("MP3", "*.mp3")])
             else:
                 p = filedialog.askopenfilename(
                     parent=root, title="選擇輸入音檔",
@@ -281,18 +281,31 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/status":
                 return self._send(200, status())
             return self._send(404, {"error": "not found"})
+        except ConnectionError:
+            return
         except Exception as e:
             return self._send(500, {"error": str(e)})
 
     def do_POST(self):
-        if self.path in ("/link", "/link/update", "/link/folder"):
+        if self.path in ("/link", "/link/update", "/link/folder", "/link/list", "/link/open", "/link/file"):
             if (not self._local() or self.headers.get("Origin") != "http://" + self.headers.get("Host", "")
                     or self.headers.get_content_type() != "application/octet-stream"):
                 return self._send(403, {"error": "local only"})
             from . import quick, links
+            if self.path == "/link/file":
+                return quick.handle(self, False, CFG, runner_factory, _runner_lock, save_local=True)
             if self.path == "/link":
                 return quick.handle(self, False, CFG, runner_factory, _runner_lock, remote=True)
             try:
+                if self.path in ("/link/list", "/link/open"):
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < size <= 16384:
+                        raise ValueError("size")
+                    payload = self.rfile.read(size).decode("utf8")
+                    if self.path == "/link/open":
+                        links.open_saved(payload)
+                        return self._send(200, {"ok": True})
+                    return self._send(200, {"items": links.playlist(payload)})
                 if self.path == "/link/folder":
                     with _dialog_lock:
                         return self._send(200, {"folder": links.choose_folder()})
@@ -330,6 +343,8 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/default_output":
                 return self._send(200, {"path": default_output(d["path"], d.get("format", "wav24"))})
             return self._send(404, {"error": "not found"})
+        except ConnectionError:
+            return
         except Exception as e:
             return self._send(400, {"error": str(e)})
 
@@ -409,19 +424,25 @@ def start_render(d):
     return job.to_dict()
 
 
-def main(argv=None):
+def main(argv=None, *, card=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=int(CFG.get("port", 8765)))
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
     from . import links
+    if card:
+        card.report("核對模型 SHA-256  ·  Checking models")
     pipeline.verify_desktop_models()
+    if card:
+        card.report("檢查下載工具  ·  Checking tools")
     links.tools.verify_cached(links.ROOT)
     host = "127.0.0.1"
     srv = ThreadingHTTPServer((host, a.port), Handler)
     srv.daemon_threads = True
     url = f"http://{host}:{a.port}/"
     print(f"AirRestore 已啟動：{url}（關閉此視窗即停止）", flush=True)
+    if card:
+        card.ready(srv, url)
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

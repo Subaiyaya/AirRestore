@@ -135,6 +135,15 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 #copied{display:block;overflow-wrap:anywhere}
 #done.skip #again{margin-top:6px}
 @media(max-width:560px){.player{gap:9px}.play{width:46px;height:46px}.url input{flex:auto;width:100%}.ptxt{flex-wrap:wrap}}
+.compact .drop{height:96px;flex-direction:row}.compact .drop img{width:48px}.compact h1{display:none}
+#queuePanel{margin:16px 0;padding:20px}.qhead,.song,.qfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qhead{font-size:17px}.qhead b,.song div{flex:1;min-width:0}.qfoot{margin-top:14px}
+.song{padding:10px 0;border-bottom:1px dashed #cbb088}.song span,.song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song small,#queueCount{font-size:13px;color:var(--sub)}.song[data-state=failed] small{color:#943821;white-space:normal}
+.song button{font:inherit;border:1px solid var(--line);border-radius:10px;padding:5px 9px;background:#fffdf7;cursor:pointer;color:var(--ink)}
+.song button:disabled{opacity:.35}#songs{max-height:320px;overflow:auto}
+.qfoot button:disabled{opacity:.45}.qfoot .btn{height:40px}.qfoot .link{margin-left:auto}
+@media(max-width:560px){.song div{flex-basis:100%}.compact .drop img{display:none}.song{gap:5px}}
 </style></head>
 <body>
 <img class="deco d1" src="/art/cloud_sky_0.png" alt="">
@@ -152,11 +161,18 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <section class="card" id="pick">
 <div class="drop" id="drop"><img src="/art/ink_drop.png" alt=""><h1 data-m="drop"></h1><button class="btn ghost" data-m="pick"></button></div>
 <input hidden type="file" id="files" multiple accept=".wav,.flac,.mp3,.m4a,.ogg,.opus,.aac,.aif,.aiff,.webm">
-<div class="url desktop"><input type="url" id="link"><button class="btn primary" id="openLink" data-m="start"></button></div>
+<div class="fmts"><label><span data-m="format"></span> <select class="sel" id="firstFmt"></select></label></div>
+<div class="url desktop"><input type="text" id="link"><button class="btn primary" id="openLink" data-t="add"></button></div>
 <div class="fmts desktop"><span data-t="rights"></span><br>
 <button class="link" id="folder" data-t="folder"></button> · <button class="link" id="update" data-t="update"></button>
 <div id="toolsInfo" role="status" style="overflow-wrap:anywhere"></div></div>
+<div class="fmts desktop"><a class="link" href="/classic" target="_blank" data-t="classic"></a></div>
 <div class="fmts" id="formats"></div><div class="fmts" id="notice"></div>
+</section>
+<section class="card desktop" hidden id="queuePanel">
+<div class="qhead"><b data-t="lineup"></b><span id="queueCount"></span><button class="link" id="more" data-t="more"></button></div>
+<div id="songs" aria-live="polite"></div>
+<div class="qfoot"><button class="btn primary" id="begin" data-m="start"></button><button class="btn ghost" id="pause"></button><button class="link" id="clear" data-t="clear"></button></div>
 </section>
 <section class="card" id="busy" hidden role="status">
 <div class="file"><img src="/art/cloud_watercolor_1.png" alt=""><b id="trackName"></b></div>
@@ -186,7 +202,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <div class="ctl"><label for="amount"><span data-m="amount"></span><b id="amt"></b></label><input type="range" min="0" max="150" value="100" id="amount"></div>
 <div class="ctl"><label for="soft"><span data-m="deharsh"></span><b id="softValue"></b></label><input type="range" id="soft" min="0" max="100" value="30"></div>
 <div class="ctl"><label class="tg"><span data-m="bright"></span><input type="checkbox" class="sw" id="air" checked></label>
-<div class="tg"><span data-m="format"></span><select class="sel" id="fmt" aria-label="Format"><option value="wav24">WAV 24-bit</option><option value="wav32f">WAV 32-bit float</option><option value="flac24">FLAC 24-bit</option></select></div></div></div>
+<div class="tg"><span data-m="format"></span><select class="sel" id="fmt" aria-label="Format"><option value="mp3">MP3 · 320 kbps</option><option value="wav24">WAV 24-bit</option><option value="wav32f">WAV 32-bit float</option><option value="flac24">FLAC 24-bit</option></select></div></div></div>
 <h2 data-m="health"></h2><div class="health" id="metrics"></div>
 <div class="batch desktop"><h2 style="margin:0" data-m="batch"></h2><button id="batch" class="btn ghost" style="height:38px;font-size:14px" data-m="queue"></button></div>
 <h2 data-m="cli"></h2><div class="cli"><code id="command"></code><button id="copy" data-m="copy"></button></div><small id="copied"></small>
@@ -197,16 +213,23 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 const I18N = {"zh": {"drop": "把音檔拖進來", "pick": "選擇檔案", "url": "或貼上 YouTube 連結", "start": "開始", "fmts": "m4a · webm · opus · mp3 · wav · flac", "p1": "正在找被切掉的地方", "p2": "正在補回高頻", "p3": "正在混合輸出", "eta": "大約還要 20 秒", "cancel": "取消", "fixed": "{k} kHz 以上被切掉，已補回", "nofix": "沒有被切掉，不用修", "before": "修復前", "after": "修復後", "download": "下載 WAV", "again": "換一首", "adv": "進階", "xo": "分頻點", "amount": "補回量", "bright": "亮度補償", "deharsh": "柔化", "format": "格式", "health": "健檢", "cutoff": "截斷", "latency": "延遲", "peak": "峰值", "err": "80 Hz–14 kHz 誤差", "batch": "批次", "queue": "加入佇列", "cli": "命令列", "copy": "複製", "lang": "繁中"}, "ja": {"drop": "ここに音声ファイルをドロップ", "pick": "ファイルを選択", "url": "または YouTube のリンクを貼り付け", "start": "開始", "fmts": "m4a · webm · opus · mp3 · wav · flac", "p1": "カットされた帯域を探しています", "p2": "高域を補っています", "p3": "書き出しています", "eta": "あと約 20 秒", "cancel": "キャンセル", "fixed": "{k} kHz 以上がカットされていたので補いました", "nofix": "カットされていません。修復は不要です", "before": "修復前", "after": "修復後", "download": "WAV をダウンロード", "again": "別のファイル", "adv": "詳細設定", "xo": "クロスオーバー", "amount": "補完量", "bright": "明るさ補正", "deharsh": "耳障り軽減", "format": "形式", "health": "チェック", "cutoff": "カットオフ", "latency": "遅延", "peak": "ピーク", "err": "80 Hz–14 kHz 誤差", "batch": "バッチ", "queue": "キューに追加", "cli": "コマンドライン", "copy": "コピー", "lang": "日本語"}, "en": {"drop": "Drop your audio here", "pick": "Choose file", "url": "or paste a YouTube link", "start": "Start", "fmts": "m4a · webm · opus · mp3 · wav · flac", "p1": "Finding where it was cut", "p2": "Rebuilding the highs", "p3": "Mixing and exporting", "eta": "About 20 s left", "cancel": "Cancel", "fixed": "Cut above {k} kHz — restored", "nofix": "Nothing was cut — no fix needed", "before": "Before", "after": "After", "download": "Download WAV", "again": "Another file", "adv": "Advanced", "xo": "Crossover", "amount": "Amount", "bright": "Brightness match", "deharsh": "De-harsh", "format": "Format", "health": "Health check", "cutoff": "Cutoff", "latency": "Latency", "peak": "Peak", "err": "80 Hz–14 kHz error", "batch": "Batch", "queue": "Add to queue", "cli": "Command line", "copy": "Copy", "lang": "English"}};
 
 const $=id=>document.getElementById(id), pub=document.documentElement.dataset.public==='1';
+if(window.self!==window.top)document.querySelectorAll('[data-t=classic]').forEach(a=>a.hidden=true);
 const words={
+lineup:['等待列','キュー','Queue'],add:['加入','追加','Add'],more:['再加入','追加する','Add more'],clear:['清空','クリア','Clear'],
+waiting:['等待中','待機中','Waiting'],complete:['完成','完了','Done'],failed:['失敗','失敗','Failed'],cancelled:['已取消','キャンセル済み','Cancelled'],
+reading:['讀取歌單','リスト取得中','Reading playlist'],repair:['修復中','補完中','Restoring'],disk:['檔案','ファイル','File'],urlSource:['連結','リンク','Link'],
+open:['資料夾','フォルダ','Folder'],up:['上移','上へ','Move up'],down:['下移','下へ','Move down'],remove:['移除','削除','Remove'],
+pauseNext:['這首後暫停','この曲の後で停止','Pause after track'],resume:['繼續','再開','Resume'],decode:['解碼音訊','デコード中','Decoding audio'],
+saving:['儲存中','保存中','Saving'],
 engine:['模型','モデル','Model'],nc:['僅限非商用','非商用限定','Non-commercial use only'],
 drop:['把伴奏拖到這裡','伴奏をここにドロップ','Drop your backing track here'],
 browse:['或點一下選檔','またはクリックして選択','or click to choose a file'],
 link:["貼上 YouTube、SoundCloud 等公開網址", "YouTube、SoundCloud などの公開 URL", "Paste a YouTube, SoundCloud or other public URL"],
-rights:["只下載你有權使用的內容，並遵守各平台服務條款。播放清單只取第一項。", "権利のある音源のみを保存し、各サービスの規約を守ってください。リストは先頭のみ。", "Only download content you have rights to use and follow each platform’s terms. First playlist item only."],
+rights:["只下載你有權使用的內容，並遵守各平台服務條款。歌單上限 500 首。", "権利のある音源のみを保存し、各サービスの規約を守ってください。最大500曲。", "Only download content you have rights to use and follow each platform’s terms. Up to 500 tracks per playlist."],
 folder:["選擇儲存資料夾", "保存先を選択", "Choose folder"],
 update:["更新 yt-dlp", "yt-dlp を更新", "Update yt-dlp"],
 saved:["原音與輸出已存到", "元音源と出力の保存先", "Source and output saved to"],
-tools:["正在準備下載工具，首次使用需要一點時間", "ダウンロードツールを準備中（初回は時間がかかります）", "Preparing download tools. First use may take a moment."],
+tools:["準備工具", "ツールを準備中", "Preparing tools"],
 download:["下載中", "ダウンロード中", "Downloading"],
 retry:["重試", "再試行", "Retry"],
 unsupported:["不支援這個網址，請改貼公開單曲或影片網址。", "非対応の URL です。公開動画か曲の URL をお試しください。", "Unsupported link. Try a public track or video."],
@@ -223,6 +246,7 @@ local:['音檔留在這台電腦','音源はこの端末で処理します','Aud
 trial:['試用會上傳音檔，請只選可分享的片段。','試聴用に音源を送信します。共有可能な部分のみ選択してください。','This trial uploads your clip. Only use audio you may share.'],
 check:['正在檢查伴奏','音源を確認中','Checking your track'], wait:['正在排隊','順番を待っています','Waiting in line'],ai:['正在補回高頻','高音域を補っています','Rebuilding the highs'],mix:['快好了','仕上げ中','Finishing up'],
 before:['修復前','補完前','Before'],after:['修復後','補完後','After'],save:['下載音檔','ダウンロード','Download audio'],again:['換一首','別の曲を選ぶ','Choose another track'],cancel:['取消','キャンセル','Cancel'],
+skipMP3:['不用修，已轉成 MP3','補完不要、MP3 に変換しました','No repair needed. Converted to MP3.'],
 ok:[' kHz 以上被切掉，已補回',' kHz 以上の高音域を補いました',' kHz cutoff detected. Highs added.'],skip:['不用修，已保留原音','補完不要。元の音源を保持しました','No repair needed. Original kept.'],manual:['已套用自訂設定','設定を適用しました','Custom settings applied'],
 advanced:['進階設定','詳細設定','Advanced'],xo:['分頻點','分割周波数','Crossover'],auto:['自動','自動','Auto'],amount:['補回量','補完量','Amount'],air:['亮度補償','明るさ補正','Match brightness'],soft:['柔化','高域を和らげる','Soften'],apply:['重新套用','再適用','Apply changes'],copy:['複製指令','コマンドをコピー','Copy CLI'],batch:['批次選檔','一括選択','Batch'],classic:['完整版與 Colab','従来版と Colab','Classic & Colab'],copied:['已複製，請替換檔名','コピーしました。ファイル名を変更してください','Copied. Replace the filenames.'],
 legend:['灰色為原音，藍色為修復後。拖動虛線調整分頻點。','灰色は原音、青は補完後。破線をドラッグして調整。','Gray shows the input, blue the result. Drag the dashed crossover line.'],
@@ -240,23 +264,130 @@ function translate(){
  document.querySelectorAll('[data-m]').forEach(e=>e.textContent=I18N[lang][e.dataset.m]);
  $('link').placeholder=t('link'); $('notice').textContent=pub?t('trial'):''; $('notice').hidden=!pub;
  $('formats').textContent=pub?'WAV · 44.1 / 48 kHz · ≤ 20 s · ≤ 8 MiB':I18N[lang].fmts;
- $('stage').textContent=t(jobstage);if(meta)diagnose();
+ $('stage').textContent=t(jobstage);if(meta)diagnose();drawQueue();
 }
 $('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('air-lang',lang)}catch{}translate()};
-function submitLink(){
- const link=$('link').value.trim();
- if(pub||$('pick').hidden)return;
+const queue=[];
+let active=null,running=false,paused=false;
+function drawQueue(){
+ queue.forEach(q=>{if(q.anchor)q.anchor.hidden=queue.length===1&&q.url===$('save').href&&!$('done').hidden});
+ $('queuePanel').hidden=!queue.length;
+ $('queueCount').textContent=queue.filter(x=>x.state==='complete').length+' / '+queue.length;
+ $('begin').disabled=running||!queue.some(x=>x.state==='waiting');
+ $('pause').hidden=!running;
+ $('pause').textContent=t(paused?'resume':'pauseNext');
+ $('clear').disabled=running;
+ $('firstFmt').disabled=$('fmt').disabled=running;
+ $('pick').classList.toggle('compact',!!queue.length);
+ const rows=document.createDocumentFragment();
+ queue.forEach((q,i)=>{
+  const row=document.createElement('div');row.className='song';row.dataset.state=q.state;
+  const title=document.createElement('span');title.textContent=q.file.displayName||q.file.name;title.title=title.textContent;
+  const small=document.createElement('small');
+  small.textContent=t(q.file.link?'urlSource':'disk')+' · '+t(q.state)+(q.error?' · '+t(q.error):'');
+  const label=document.createElement('div');label.append(title,small);row.append(label);
+  function button(text,key,fn,disabled=false){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.title=t(key);
+   b.setAttribute('aria-label',t(key));b.dataset.action=key;b.onclick=fn;b.disabled=disabled;row.append(b)
+  }
+  if(q.key)button(t('open'),'open',async()=>{
+   try{await postText('open',q.key)}catch{$('err').textContent=t('saveError')}
+  });
+  if(['failed','cancelled'].includes(q.state))button(t('retry'),'retry',()=>{
+   q.error=null;q.state='waiting';$('err').textContent='';
+   if(q.playlist)expandList(q);else if(!running)drain(q);else drawQueue()
+  });
+  for(const d of [-1,1])button(d<0?'↑':'↓',d<0?'up':'down',()=>{
+   queue.splice(i,1);queue.splice(i+d,0,q);drawQueue()
+  },!queue[i+d]||q===active||queue[i+d]===active);
+  button('×','remove',()=>{dispose(q);queue.splice(i,1);drawQueue()},q===active);
+  rows.append(row)
+ });
+ $('songs').replaceChildren(rows)
+}
+function dispose(q){
+ q.request?.abort();q.anchor?.remove();
+ if(q.url && q.url!==$('save').href){URL.revokeObjectURL(q.url);urls=urls.filter(u=>u!==q.url)}
+}
+async function postText(action,body,signal){
+ const response=await fetch('/link/'+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body,signal});
+ if(!response.ok)throw Error('unsupported');
+ return response.json()
+}
+async function expandList(q){
+ q.state='reading';drawQueue();q.request=new AbortController();
  try{
-  const url=new URL(link);
-  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();
-  startFiles([{name:url.hostname+'.wav',link}])
+  const {items}=await postText('list',q.file.link,q.request.signal);
+  if(!items?.length)throw Error();
+  const i=queue.indexOf(q);if(i<0)return;
+  queue.splice(i,1,...items.map(x=>({file:{link:x.link,name:x.name+'.wav'},state:'waiting'})))
+ }catch{q.state='failed';q.error='unsupported'}
+ drawQueue()
+}
+function enqueue(files){
+ if(pub)return startFiles(files);
+ $('err').textContent='';
+ for(const file of files){
+  const q={file,state:'waiting'};queue.push(q);
+  if(file.link){
+   const u=new URL(file.link);
+   if(u.searchParams.has('list')||/\/(playlist|sets|album|mylist|list)\//.test(u.pathname)||u.pathname==='/playlist'){
+    q.playlist=true;expandList(q)
+   }
+  }
+ }
+ $('files').value='';drawQueue()
+}
+function submitLink(){
+ if(pub)return;
+ try{
+  const files=$('link').value.trim().split(/\s+/).map(link=>{
+   const url=new URL(link);
+   if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();
+   return {name:url.hostname+'.wav',displayName:url.hostname+url.pathname+(url.searchParams.has('v')?' · '+url.searchParams.get('v'):''),link}
+  });
+  enqueue(files);$('link').value=''
  }catch{$('err').textContent=t('unsupported')}
 }
+async function drain(only=null){
+ if(running)return;
+ running=true;paused=false;
+ const p=params();ctx=ctx||new AudioContext();ctx.resume();stop();offset=0;
+ const id=++seq;
+ $('err').textContent='';
+ try{
+  while(!paused&&id===seq){
+   const q=only||queue.find(x=>x.state==='waiting'||x.state==='reading');
+   if(!q)break;
+   if(q.state==='reading'){await new Promise(r=>setTimeout(r,200));continue}
+   active=q;controller=new AbortController();
+   q.state=q.file.link?'download':'repair';drawQueue();
+   mode('busy');$('pick').hidden=false;
+   jobstage=q.file.link?'tools':'check';$('bar').removeAttribute('value');$('eta').textContent='';$('stage').textContent=t(jobstage);
+   try{
+    await run(q.file,controller.signal,0,1,p,q);
+    if(controller.signal.aborted)throw Error('cancelled');
+    q.state='complete'
+   }catch(e){
+    q.state=controller.signal.aborted?'cancelled':'failed';
+    if(q.state==='failed'){q.error=Object.hasOwn(words,e.message)?e.message:'process';$('err').textContent=t(q.error)}
+    mode('pick')
+   }
+   active=null;drawQueue();
+   if(only)break
+  }
+ }finally{running=false;active=null;if(!$('busy').hidden)mode('pick');drawQueue()}
+}
+$('begin').onclick=()=>drain();
+$('pause').onclick=()=>{paused=!paused;drawQueue()};
+$('clear').onclick=()=>{queue.forEach(dispose);queue.length=0;reset();drawQueue()};
+$('more').onclick=()=>{if(!running){stop();mode('pick')}$('pick').scrollIntoView({block:'center'})};
 if(!pub){
  $('openLink').onclick=submitLink;
+ $('link').onpaste=e=>{const value=e.clipboardData?.getData('text');if(value){e.preventDefault();$('link').value=value.trim().split(/\s+/).join(' ');submitLink()}};
  $('link').onkeydown=e=>{if(e.key==='Enter')submitLink()};
  $('link').oninput=e=>{
-  $('openLink').textContent=I18N[lang].start;
+
   if(e.inputType==='insertFromPaste')submitLink()
  };
  for(const action of ['update','folder'])$(action).onclick=async()=>{
@@ -276,9 +407,9 @@ function mode(id){expand(false);for(const v of ['pick','busy','done'])$(v).hidde
 function params(){return {amount:+$('amount').value/100,deharsh:+$('soft').value/100,airmatch:$('air').checked,format:$('fmt').value,cutoff_mode:$('auto').checked?'auto':'manual',crossover_hz:+$('xo').value}}
 function diagnose(){
  const skip=meta.bypassed&&!meta.manual;
- for(const el of document.querySelectorAll('.player,.ab,#save'))el.hidden=skip&&!meta.saved;
+ for(const el of document.querySelectorAll('.player,.ab,#save'))el.hidden=skip&&!meta.saved&&meta.ext!=='.mp3';
  $('saved').hidden=!meta.saved;$('saved').textContent=meta.saved?t('saved')+' '+meta.saved:'';
- $('diagnosis').textContent=(meta.lew?t('nc')+' · ':'')+(skip?t('skip'):meta.manual||!meta.cutoff_hz?t('manual'):(meta.cutoff_hz/1000).toFixed(1)+t('ok'));
+ $('diagnosis').textContent=(meta.lew?t('nc')+' · ':'')+(skip?t(meta.ext==='.mp3'?'skipMP3':'skip'):meta.manual||!meta.cutoff_hz?t('manual'):(meta.cutoff_hz/1000).toFixed(1)+t('ok'));
  const w=I18N[lang];
  $('lewOption').textContent=['高品質 · Lew Universal','高品質 · Lew Universal','High quality · Lew Universal'][['zh','ja','en'].indexOf(lang)];
  $('dl').textContent=w.download.replace('WAV',meta.ext.slice(1).toUpperCase());
@@ -319,10 +450,13 @@ window.addEventListener('resize',graph);
 function drag(e){if(!meta)return;const r=$('chart').getBoundingClientRect();$('auto').checked=false;$('xo').value=1000+(e.clientX-r.left-40)/(r.width-54)*(meta.sr/2-1000);graph()}
 $('chart').onpointerdown=e=>{$('chart').setPointerCapture(e.pointerId);drag(e)};
 $('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))drag(e)};
+$('firstFmt').innerHTML=$('fmt').innerHTML;
+$('firstFmt').onchange=()=>{$('fmt').value=$('firstFmt').value};
+$('fmt').addEventListener('change',()=>{$('firstFmt').value=$('fmt').value});
 $('amount').oninput=$('soft').oninput=$('air').onchange=$('fmt').onchange=graph;$('xo').oninput=()=>{$('auto').checked=false;graph()};$('auto').onchange=()=>{if(meta && $('auto').checked)$('xo').value=meta.cutoff_hz?meta.cutoff_hz+20:15000;graph()};
 $('lewOption').disabled=$('lewOption').hidden=document.documentElement.dataset.lew!=='1';
 $('engine').onchange=()=>{$('nc').hidden=$('engine').value!=='lew';graph()};
-function command(){const p=params();return 'airrestore --model '+$('engine').value+' input.wav restored.'+(p.format==='flac24'?'flac':'wav')+' --format '+p.format+' --amount '+p.amount+' --deharsh '+p.deharsh+(p.airmatch?'':' --no-airmatch')+(p.cutoff_mode==='manual'?' --crossover '+p.crossover_hz:'')}
+function command(){const p=params();return 'airrestore --model '+$('engine').value+' input.wav restored.'+(p.format==='mp3'?'mp3':p.format==='flac24'?'flac':'wav')+' --format '+p.format+' --amount '+p.amount+' --deharsh '+p.deharsh+(p.airmatch?'':' --no-airmatch')+(p.cutoff_mode==='manual'?' --crossover '+p.crossover_hz:'')}
 $('copy').onclick=async()=>{const s=command();try{await navigator.clipboard.writeText(s);$('copied').textContent=t('copied')}catch{$('copied').textContent=s}};
 function time(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function position(){return nodes.length?ctx.currentTime-start:offset}
@@ -351,10 +485,10 @@ function choose(i){selected=i;wave(i);['before','after'].forEach((id,j)=>{$(id).
  gains.forEach((g,j)=>g.gain.setTargetAtTime(i===j?1:0,ctx.currentTime,.004))}
 $('play').onclick=()=>nodes.length?stop():play();$('before').onclick=()=>choose(0);$('after').onclick=()=>choose(1);
 $('seek').oninput=()=>{const playing=nodes.length>0;stop();offset=+$('seek').value;redraw();if(playing)play()};
-function reset(){seq++;controller?.abort();stop();offset=0;buffers=meta=current=null;urls.forEach(URL.revokeObjectURL);urls=[];$('list').replaceChildren();$('err').textContent='';$('files').value='';mode('pick')}
+function reset(){seq++;controller?.abort();stop();offset=0;buffers=meta=current=null;urls=urls.filter(url=>{if(queue.some(q=>q.url===url))return true;URL.revokeObjectURL(url);return false});$('err').textContent='';$('files').value='';mode('pick')}
 $('again').onclick=()=>{$('link').value='';reset()};
-$('cancel').onclick=reset;
-async function run(file,signal,i,count,p){
+$('cancel').onclick=()=>{if(!running)return reset();paused=true;controller.abort()};
+async function run(file,signal,i,count,p,q=null){
  $('trackName').textContent=file.name;const ext=file.name.split('.').pop().toLowerCase();
  if(file.size>(pub?8:256)*1024**2||pub&&ext!=='wav')throw Error('clip');
  $('downStep').hidden=!file.link;
@@ -362,9 +496,9 @@ async function run(file,signal,i,count,p){
  if(!pub && document.documentElement.dataset.decode==='browser' && ['aac','mp3','m4a','webm','opus','ogg'].includes(ext)){
   try{input=await pcm(file);kind='wav'}catch{}
  }
- const res=await fetch(file.link?'/link':'/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
+ const res=await fetch(file.link?'/link':q?'/link/file':'/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
  if(!res.ok)throw Error(res.status===429?'queue':'clip');
- const reader=res.body.getReader(),decoder=new TextDecoder(),chunks=[];let prefix='',info,first=performance.now();
+ const reader=res.body.getReader(),decoder=new TextDecoder(),chunks=[];let prefix='',info,first=performance.now(),lastStage='';
  while(true){
   const r=await reader.read();if(r.done)break;
   let data=r.value;
@@ -373,10 +507,20 @@ async function run(file,signal,i,count,p){
    const a=JSON.parse(prefix+decoder.decode(data.slice(0,k)));prefix='';data=data.slice(k+1);
    if(a.error)throw Error(a.error);
    if(a.done){info=a;break}
+   if(lastStage!==a.stage){
+    first=performance.now();lastStage=a.stage;$('eta').textContent='';$('bar').removeAttribute('value');
+    if(q && q.state==='download' && !['tools','download'].includes(a.stage)){q.state='repair';drawQueue()}
+   }
    jobstage=a.stage;document.querySelectorAll('.steps span').forEach((el,n)=>el.className=n===({tools:0,download:0,check:1,wait:1,ai:2,mix:3}[a.stage]??1)?'now':'');
-   if(a.stage==='download')$('eta').textContent=a.bytes?(a.bytes/1048576).toFixed(1)+' MiB':'';
+   if(['tools','download'].includes(a.stage)){
+    const elapsed=(performance.now()-first)/1000;
+    if(a.total&&a.bytes&&a.bytes<a.total){
+     $('bar').value=a.bytes/a.total;
+     $('eta').textContent=t('remaining')+Math.ceil(elapsed*(a.total/a.bytes-1))+t('seconds')
+    }else $('eta').textContent=(a.bytes?(a.bytes/1048576).toFixed(1)+' MiB · ':'')+Math.floor(elapsed)+' s'
+   }
    if(a.stage==='check'){$('eta').textContent='';first=performance.now()}
-   $('stage').textContent=(count>1?(i+1)+' / '+count+' · ':'')+t(jobstage);
+   $('stage').textContent=(count>1?(i+1)+' / '+count+' · ':'')+t(jobstage)+(a.pending?.length?' · '+a.pending.join(' / '):'');
    if(a.eta)$('eta').textContent=t('remaining')+a.eta+t('seconds');
    if(a.stage==='ai' && a.fraction){$('bar').value=a.fraction;const left=Math.round((performance.now()-first)/1000*(1/a.fraction-1));$('eta').textContent=left>0?t('remaining')+left+t('seconds'):''}
   }
@@ -384,11 +528,12 @@ async function run(file,signal,i,count,p){
  }
  if(!info)throw Error('process');
  const body=new Blob(chunks);if(body.size!==info.dry+info.size)throw Error('process');
- const audio=body.slice(info.dry,body.size,info.ext==='.flac'?'audio/flac':'audio/wav');
+ const audio=body.slice(info.dry,body.size,info.ext==='.mp3'?'audio/mpeg':info.ext==='.flac'?'audio/flac':'audio/wav');
  const url=URL.createObjectURL(audio);urls.push(url);
  const filename=file.name.replace(/\.[^.]+$/,'')+'_AirRestore'+info.ext;
- if(count>1){const a=document.createElement('a');a.href=url;a.download=filename;a.textContent='↓ '+filename;$('list').append(a)}
- if(i!==count-1)return;
+ if(q){q.key=info.folderKey;q.url=url}
+ if(q||count>1){const a=document.createElement('a');a.href=url;a.download=filename;a.textContent='↓ '+filename;$('list').append(a);if(q){q.anchor=a;a.hidden=queue.length===1}}
+ if(i!==count-1||q&&queue.some(x=>x.state==='waiting')&&!paused)return;
  current=file.link?new File([body.slice(0,info.dry)],file.name,{type:'audio/wav'}):file;meta=info;meta.lew=$('engine').value==='lew';meta.manual=p.cutoff_mode==='manual'||p.amount===0;
  $('save').href=url;$('save').download=filename;
  if($('auto').checked)$('xo').value=info.crossover_hz;
@@ -413,7 +558,7 @@ async function pcm(file){
  return data
 }
 async function startFiles(files){
- if(!files.length)return;const all=Array.from(files);reset();$('openLink').textContent=I18N[lang].start;const id=seq;controller=new AbortController();
+ if(!files.length)return;const all=Array.from(files);reset();const id=seq;controller=new AbortController();
  ctx=ctx||new AudioContext();ctx.resume();mode('busy');const p=params();
  try{for(const [i,file] of all.entries()){
   if(seq!==id)return;jobstage=file.link?'tools':'check';$('bar').removeAttribute('value');$('stage').textContent=t(jobstage);$('eta').textContent='';
@@ -423,9 +568,9 @@ async function startFiles(files){
 }
 $('files').multiple=!pub;if(pub)$('files').accept='.wav';
 $('apply').onclick=()=>startFiles([current]);$('drop').onclick=$('batch').onclick=()=>$('files').click();
-$('files').onchange=()=>startFiles($('files').files);
+$('files').onchange=()=>enqueue(Array.from($('files').files));
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('drag')};
 $('drop').ondragleave=()=>$('drop').classList.remove('drag');
-$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');startFiles(Array.from(e.dataTransfer.files).slice(0,pub?1:undefined))};
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');enqueue(Array.from(e.dataTransfer.files).slice(0,pub?1:undefined))};
 translate();graph()
 </script></body></html>

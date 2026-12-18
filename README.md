@@ -18,14 +18,14 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ## Try it
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.5.0)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.0)
 
-**Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 115 MiB and include Overtone and Apollo. These installers are unsigned.
+**Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 126 MiB and include Overtone and Apollo. These installers are unsigned.
 
-Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the console open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
+Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the progress window open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, press Start, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
 
 - **Browser trial** · [Spaces package](space/README.md) for short, shareable WAV clips. No public instance yet.
-- **Colab** · Download [AirRestore.ipynb](colab/AirRestore.ipynb), open [Colab](https://colab.research.google.com/), upload the notebook and choose Run all. Select one file you may upload to Google. GPU availability varies.
+- **Colab** · Download [AirRestore.ipynb](colab/AirRestore.ipynb), open [Colab](https://colab.research.google.com/), upload the notebook and choose Run all. Queue files you may upload to Google or authorized links. Press Start, then download individual files or a ZIP. GPU availability varies.
 - **Pinokio** · The included launcher provides Install and Start. See the [workflow guide](docs/workflow.md) for limitations.
 - **Local** · Use the commands below. No audio upload is needed. The first repair downloads 61.6 MB of verified Overtone weights unless bundled. Analysis and automatic bypass work without a model download.
 
@@ -35,13 +35,13 @@ Setup downloads Python (11 MB). First launch downloads verified runtime packages
 
 AirRestore looks for a steep spectral drop. Overtone estimates a stereo signal at 48 kHz. AirRestore aligns it, subtracts the original on a shared 44.1 kHz grid and blends the filtered difference above the cutoff. It preserves the input sample count and rate on the native PCM path. A narrow transition, quantization and whole-track gain reduction for true peaks can change lower frequencies. This estimates plausible highs. It cannot recover the original master.
 
-Startup checks SHA-256 for both bundled models, runtime packages and cached link tools. If files are damaged, the console reports the problem and the app downloads replacements. Repair requires a connection. [Model credits and licenses](NOTICE.md)
+Startup checks SHA-256 for both bundled models, runtime packages and cached link tools. If files are damaged, the app downloads replacements. Repair requires a connection. [Model credits and licenses](NOTICE.md)
 
-## Import a link on desktop
+## Desktop queue
 
-1. Choose a folder or use `~/Downloads/AirRestore`. Paste a public URL below the drop zone. Pasting starts the download immediately. A playlist URL selects its first entry.
-2. AirRestore detects the cutoff, repairs the highs if needed and saves the original audio stream (`original.mka`, no lossy re-encoding) and output (`AirRestore.wav` by default) in a new folder.
-3. Switch Before / After at the same beat. Use Download WAV for another copy or after adjusting Advanced settings.
+1. Choose a folder or use `~/Downloads/AirRestore`. Drop files or paste public URLs. Playlists load metadata first (up to 500 tracks).
+2. Pick a batch format, reorder tracks and press Start. Add tracks during processing, pause after a track, cancel or retry individual failures. Folder opens the result. Link imports also keep the original stream in `original.mka`.
+3. Quick mode defaults to lossy 320 kbps MP3. Frequencies above about 20 kHz roll off. Use WAV or FLAC for lossless handoff. MP3 retains 32, 44.1 or 48 kHz and converts other rates to 48 kHz.
 
 [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports sites including YouTube, YouTube Music, Bilibili, SoundCloud, Bandcamp, X, Twitch VOD and Vimeo. Individual links may fail. Encrypted niconico streams are refused. No browser cookies, sign-in, paid access, DRM or live streams. Spaces accepts files only. Use **Update yt-dlp** and retry if a site changes. [Limits and first-use downloads](docs/workflow.md#desktop-links)
 
@@ -49,7 +49,7 @@ Startup checks SHA-256 for both bundled models, runtime packages and cached link
 
 ### 日本語 · ローカル版で URL から読み込む
 
-保存先を選び、ドロップ欄の下に公開 URL を貼り付けると、ダウンロード・高域の検出・補完が始まります。補完前後を同じ位置で試聴し、WAV を保存できます。プレイリストは先頭の1件だけです。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
+音源や公開 URL をキューに追加し、形式を選んで「開始」を押します。プレイリストは最大500曲です。MP3（320 kbps）、WAV、FLAC を選べます。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
 
 Windows 版は公式の Overtone と Apollo を同梱します。起動時にモデル、実行環境、保存済みのダウンロードツールを SHA-256 で確認し、破損時は通知して再取得します。再取得にはインターネット接続が必要です。
 
@@ -83,7 +83,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 
 ## For engineers
 
-- Output options are WAV24, float WAV and FLAC24. For DAW handoff, use float WAV at the original start position with automatic stretching off. Cache hits reuse inference when only mixing controls change.
+- Output options are 320 kbps MP3 (`--format mp3`), WAV24, float WAV and FLAC24. For DAW handoff, use float WAV at the original start position with automatic stretching off. Cache hits reuse inference when only mixing controls change.
 - Use `--model apollo` for an official Apollo comparison. The optional Lew Universal file is limited to non-commercial use and has unresolved provenance. It is excluded from source and pip. See [notices](NOTICE.md).
 - [Reproduce the demo](docs/assets/demo_audio/SOURCES.md) · [Metrics](docs/assets/demo_audio/metrics.json) · [Compare full model outputs](docs/assets/demo_audio/comparison.png) · [Tests](CONTRIBUTING.md)
 

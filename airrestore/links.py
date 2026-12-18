@@ -1,5 +1,8 @@
 """Desktop-only URL jobs. The HTTP client cannot supply paths or executable options."""
+from concurrent.futures import ThreadPoolExecutor, wait
 import json
+import secrets
+import threading
 import os
 from pathlib import Path
 import shutil
@@ -59,7 +62,11 @@ def retrieve(url, folder, packages, deno, emit):
                     continue  # fragment was renamed during the poll
                 if size > link_worker.LIMIT:
                     raise LinkError("limit")
-                emit({"stage": "download", "bytes": size})
+                try:
+                    total = int((folder/"total").read_text("ascii"))
+                except (OSError, ValueError):
+                    total = 0
+                emit({"stage": "download", "bytes": size, "total": total})
                 try:
                     proc.wait(timeout=1)
                 except subprocess.TimeoutExpired:
@@ -101,16 +108,37 @@ def prepare(url, folder, emit):
     emit({"stage": "tools"})
     try:
         with tools.LOCK:
-            package = tools.downloader(ROOT)
-            ffmpeg = tools.executable(ROOT, "ffmpeg")
-            deno = ""
             host = "." + urlsplit(url).hostname.lower().rstrip(".")
+            names = ["ffmpeg"]
             if host.endswith((".youtu.be", ".youtube.com", ".youtube-nocookie.com")):
-                deno = tools.executable(ROOT, "deno")
+                names.append("deno")
+            pending = [n for n in names if not tools.binary_path(ROOT, n).exists()]
+            total = sum(tools.BINARY_SIZE[n] for n in pending)
+            amounts = {}
+            mutex = threading.Lock()
+
+            def progress(name, offset, size):
+                with mutex:
+                    amounts[name, offset] = size
+
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                pkg = pool.submit(tools.downloader, ROOT)
+                jobs = {n: pool.submit(tools.executable, ROOT, n,
+                        lambda a, b, n=n: progress(n, a, b)) for n in names}
+                while wait([pkg, *jobs.values()], timeout=1).not_done:
+                    with mutex:
+                        received = sum(amounts.values())
+                    emit({"stage": "tools", "bytes": received, "total": total,
+                          "pending": [n for n, job in jobs.items() if not job.done()] +
+                                     ([] if pkg.done() else ["yt-dlp"])})
+                package = pkg.result()
+                ffmpeg = jobs["ffmpeg"].result()
+                deno = jobs["deno"].result() if "deno" in jobs else ""
     except Exception as exc:
         raise LinkError("toolError") from exc
     retrieve(url, folder, package, deno, emit)
     emit({"stage": "check"})
+    emit({"stage": "decode"})
     return convert(folder, ffmpeg)
 
 
@@ -119,7 +147,8 @@ def save(destination, original, result):
         destination.mkdir(parents=True, exist_ok=True)
         out = Path(tempfile.mkdtemp(prefix=time.strftime("AirRestore-%Y%m%d-%H%M%S-"), dir=destination))
         try:
-            shutil.copyfile(original, out/original.name)
+            if original is not None:
+                shutil.copyfile(original, out/original.name)
             shutil.copyfile(result, out/("AirRestore" + result.suffix))
         except OSError:
             shutil.rmtree(out, ignore_errors=True)
@@ -127,3 +156,42 @@ def save(destination, original, result):
         return str(out)
     except OSError as exc:
         raise LinkError("saveError") from exc
+
+
+def playlist(url):
+    link_worker.validate(url)
+    with tools.LOCK:
+        pkg = tools.downloader(ROOT)
+    with tempfile.TemporaryDirectory(prefix="airrestore-list-") as folder:
+        proc = subprocess.run([sys.executable, "-I", "-S", "-B", Path(link_worker.__file__).resolve(),
+                               pkg, "", "playlist"], cwd=folder, input=json.dumps(url).encode("ascii"),
+                              capture_output=True, timeout=90, creationflags=tools.HIDDEN,
+                              env=dict(os.environ, YTDLP_NO_PLUGINS="1"))
+        if proc.returncode:
+            raise LinkError(proc.stdout.decode("ascii", "ignore").strip()[:32])
+        return json.loads(proc.stdout)
+
+
+# Never accept a client-provided filesystem path or shell command.
+_outputs = {}
+_out_lock = threading.Lock()
+
+
+def remember(folder):
+    key = secrets.token_urlsafe(24)
+    with _out_lock:
+        if len(_outputs) >= 2048:
+            _outputs.pop(next(iter(_outputs)))
+        _outputs[key] = Path(folder).resolve()
+    return key
+
+
+def open_saved(key):
+    with _out_lock:
+        folder = _outputs[key]
+    if not folder.is_dir() or folder.resolve() != folder:
+        raise ValueError("folder")
+    if sys.platform == "win32":
+        os.startfile(str(folder))
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)])

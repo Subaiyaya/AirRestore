@@ -39,7 +39,7 @@ def main(argv=None):
                          "截斷上面被模型填了一層雜訊而偵測不到時，改用原曲偵測到的截斷）")
     ap.add_argument("--no-airmatch", action="store_true",
                     help="關閉「自動補足高頻音量」（預設開：補回的高頻接上截斷前的頻譜走勢）")
-    ap.add_argument("--format", default="wav24", choices=["wav24", "wav32f", "flac24"])
+    ap.add_argument("--format", default="wav24", choices=["wav24", "wav32f", "flac24", "mp3"])
     ap.add_argument("--chunk", type=float, default=None)
     ap.add_argument("--overlap", type=float, default=None)
     ap.add_argument("--no-cache", action="store_true")
