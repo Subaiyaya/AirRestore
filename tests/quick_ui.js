@@ -14,6 +14,8 @@ const path=require('node:path');
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  const base=process.argv[2]||'http://127.0.0.1:8765';
  await page.goto(base);
+  // Exercise the optional legacy suffix; the default is covered by replay_ui.js.
+  await page.evaluate(()=>document.querySelector('#suffix').click());
  assert.equal(await page.inputValue('#lang'),'ja');
  const pub=await page.evaluate(()=>document.documentElement.dataset.public==='1');
  if(pub)assert.equal((await page.request.get(base+'/api/status')).status(),404);

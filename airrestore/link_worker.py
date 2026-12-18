@@ -105,6 +105,8 @@ def extract(url, deno, playlist=False):
                 raise ValueError("unsupported")
             if (info.get("filesize") or 0) > LIMIT:
                 raise ValueError("too large")
+            # max_downloads can interrupt extract_info before it returns metadata.
+            Path("title.txt").write_text(str(info.get("title") or "")[:2048], encoding="utf8")
             return super().process_info(info)
 
     opts = dict(format="bestaudio/best", outtmpl="track.media", noplaylist=True,

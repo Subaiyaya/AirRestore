@@ -136,6 +136,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 #done.skip #again{margin-top:6px}
 @media(max-width:560px){.player{gap:9px}.play{width:46px;height:46px}.url input{flex:auto;width:100%}.ptxt{flex-wrap:wrap}}
 .compact .drop{height:96px;flex-direction:row}.compact .drop img{width:48px}.compact h1{display:none}
+.song[data-state=complete]{cursor:pointer}.song[data-state=complete]:hover,.song.chosen{background:#dce9f580}.song.chosen span,#listening{color:#315e98;font-weight:600}#listening{display:block;overflow-wrap:anywhere;margin-bottom:10px}#list a{overflow-wrap:anywhere}
 #queuePanel{margin:16px 0;padding:20px}.qhead,.song,.qfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .qhead{font-size:17px}.qhead b,.song div{flex:1;min-width:0}.qfoot{margin-top:14px}
 .song{padding:10px 0;border-bottom:1px dashed #cbb088}.song span,.song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -162,6 +163,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <div class="drop" id="drop"><img src="/art/ink_drop.png" alt=""><h1 data-m="drop"></h1><button class="btn ghost" data-m="pick"></button></div>
 <input hidden type="file" id="files" multiple accept=".wav,.flac,.mp3,.m4a,.ogg,.opus,.aac,.aif,.aiff,.webm">
 <div class="fmts"><label><span data-m="format"></span> <select class="sel" id="firstFmt"></select></label></div>
+<div class="fmts desktop"><label><input type="checkbox" id="firstSuffix"> <span data-t="suffix"></span></label></div>
 <div class="fmts desktop" data-t="firstTools"></div>
 <div class="url desktop"><input type="text" id="link"><button class="btn primary" id="openLink" data-t="add"></button></div>
 <div class="fmts desktop"><span data-t="rights"></span><br>
@@ -183,6 +185,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <div class="steps"><span id="downStep" data-t="download" hidden></span><span data-m="p1"></span><span data-m="p2"></span><span data-m="p3"></span></div>
 <button class="cancel" id="cancel" data-m="cancel"></button></section>
 <section class="card" id="done" hidden>
+<b id="listening"></b>
 <div class="diag"><img id="fixed" src="/art/cloud_cobalt_0.png" alt=""><span id="diagnosis"></span></div>
 <div class="player"><button class="play" id="play" aria-label="Play / pause">▶</button>
 <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time"><div class="time" id="clock"></div></div>
@@ -194,6 +197,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 </section>
 <div id="list"></div><p id="err" role="alert"></p>
 <section class="card adv" id="advanced" hidden>
+<label class="desktop tg"><span data-t="suffix"></span><input type="checkbox" id="suffix"></label>
 <div id="graph"><div class="chart" id="chart"><div class="legend"><span><i style="border-top:2px dashed #8D93A0"></i><span data-m="before"></span></span><span><i style="border-top:2.5px solid #1E2433"></i><span data-m="after"></span></span></div></div>
     </div>
 <div class="desktop" style="margin-bottom:18px"><label class="tg"><span data-t="engine"></span>
@@ -218,6 +222,9 @@ const I18N = {"zh": {"drop": "把音檔拖進來", "pick": "選擇檔案", "url"
 const $=id=>document.getElementById(id), pub=document.documentElement.dataset.public==='1';
 if(window.self!==window.top)document.querySelectorAll('[data-t=classic]').forEach(a=>a.hidden=true);
 const words={
+suffix:['檔名加上 _AirRestore','ファイル名に _AirRestore を追加','Append _AirRestore'],
+historyError:['無法儲存或讀取本機回看資料','履歴を保存・読込できません','Local history unavailable'],
+compare:['對比','比較','Compare'],
 firstTools:['首次下載工具約 42 MB，YouTube 約 86 MB。MP3 編碼器另需 0.6 MB。','初回ツール約42 MB、YouTube 約86 MB。MP3 は別途0.6 MB。','First download ~42 MB of tools, ~86 MB for YouTube. MP3 adds 0.6 MB.'],
 listError:['無法讀取整份歌單','リストを取得できません','Could not read playlist'],
 gone:['已下架或無法使用','削除済み・利用不可','Removed or unavailable'],
@@ -277,6 +284,46 @@ function translate(){
 }
 $('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('air-lang',lang)}catch{}translate()};
 const queue=[];
+let viewing=null,revision=0;
+try{$('suffix').checked=localStorage.getItem('air-suffix')==='1'}catch{}
+$('firstSuffix').checked=$('suffix').checked;
+for(const id of ['firstSuffix','suffix'])$(id).onchange=()=>{
+ $('firstSuffix').checked=$('suffix').checked=$(id).checked;
+ try{localStorage.setItem('air-suffix',+$(id).checked)}catch{}
+};
+
+// Persist only completed previews, never source URLs or folder capabilities.
+const historyDB=pub?null:new Promise((resolve,reject)=>{
+ const request=indexedDB.open('airrestore-previews',1);
+ request.onupgradeneeded=()=>request.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});
+ request.onsuccess=()=>resolve(request.result);
+ request.onerror=()=>reject(request.error)
+});
+async function historyOp(method,value){
+ try{
+  const db=await historyDB;
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('songs',method==='getAll'?'readonly':'readwrite');
+   const request=tx.objectStore('songs')[method](value);
+   tx.oncomplete=()=>resolve(request.result);
+   tx.onabort=()=>reject(tx.error)
+  })
+ }catch{$('err').textContent=t('historyError')}
+}
+function attach(q){
+ q.url=URL.createObjectURL(q.audio);urls.push(q.url);
+ const a=q.anchor=document.createElement('a');
+ a.href=q.url;a.download=q.filename;a.textContent='↓ '+q.filename;$('list').append(a)
+}
+async function restoreQueue(){
+ const saved=await historyOp('getAll');
+ for(const entry of saved||[]){
+  const q={...entry,state:'complete',file:{name:entry.filename,link:entry.remote}};
+  queue.push(q);attach(q)
+ }
+ drawQueue()
+}
+const restored=pub?Promise.resolve():restoreQueue();
 let listNumber=0;
 let active=null,running=false,paused=false;
 function drawQueue(){
@@ -287,14 +334,21 @@ function drawQueue(){
  $('pause').hidden=!running;
  $('pause').textContent=t(paused?'resume':'pauseNext');
  $('clear').disabled=running;
- $('firstFmt').disabled=$('fmt').disabled=running;
+ for(const id of ['firstFmt','fmt','engine','firstSuffix','suffix','apply','toWav','toFlac','again','batch'])$(id).disabled=running;
  $('pick').classList.toggle('compact',!!queue.length);
  const rows=document.createDocumentFragment();
  queue.forEach((q,i)=>{
   const row=document.createElement('div');row.className='song';row.dataset.state=q.state;
   const title=document.createElement('span');title.textContent=q.file.displayName||q.file.name;title.title=title.textContent;
+  if(q.state==='complete'){
+   row.classList.toggle('chosen',q===viewing);
+   title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-label',t('compare')+' '+title.textContent);
+   title.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();title.click()}};
+   row.onclick=e=>{if(!e.target.closest('button'))showResult(q,true)}
+  }
   const small=document.createElement('small');
   small.textContent=t(q.file.link?'urlSource':'disk')+' · '+t(q.state)+(q.error?' · '+t(q.error):'');
+  if(q.state==='complete')small.textContent+=' · '+t('compare');
   const label=document.createElement('div');label.append(title,small);row.append(label);
   function button(text,key,fn,disabled=false){
    const b=document.createElement('button');b.type='button';b.textContent=text;b.title=t(key);
@@ -317,7 +371,9 @@ function drawQueue(){
 }
 function dispose(q){
  q.request?.abort();q.anchor?.remove();
- if(q.url && q.url!==$('save').href){URL.revokeObjectURL(q.url);urls=urls.filter(u=>u!==q.url)}
+ if(q.id)historyOp('delete',q.id);
+ if(viewing===q){closeResult();$('pick').hidden=false}
+ if(q.url){URL.revokeObjectURL(q.url);urls=urls.filter(u=>u!==q.url)}
 }
 async function postText(action,body,signal){
  const response=await fetch('/link/'+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body,signal});
@@ -369,6 +425,8 @@ function submitLink(){
 async function drain(only=null){
  if(running)return;
  running=true;paused=false;
+ await restored;
+ closeResult();
  const p=params();ctx=ctx||new AudioContext();ctx.resume();stop();offset=0;
  const id=++seq;
  $('err').textContent='';
@@ -379,26 +437,29 @@ async function drain(only=null){
    if(q.state==='reading'){await new Promise(r=>setTimeout(r,200));continue}
    active=q;controller=new AbortController();
    q.state=q.file.link?'download':'repair';drawQueue();
-   mode('busy');$('pick').hidden=false;
+   $('busy').hidden=$('pick').hidden=false;
    jobstage=q.file.link?'tools':'check';$('bar').removeAttribute('value');$('eta').textContent='';$('stage').textContent=t(jobstage);
    try{
     await run(q.file,controller.signal,0,1,p,q);
     if(controller.signal.aborted)throw Error('cancelled');
-    q.state='complete'
+    q.state='complete';
+    if(!viewing&&(only||paused||!queue.some(x=>['waiting','reading'].includes(x.state))))await showResult(q)
    }catch(e){
     q.state=controller.signal.aborted?'cancelled':'failed';
     if(q.state==='failed'){q.error=Object.hasOwn(words,e.message)?e.message:'process';$('err').textContent=t(q.error)}
-    mode('pick')
+    $('pick').hidden=false
    }
    active=null;drawQueue();
    if(only)break
   }
- }finally{running=false;active=null;if(!$('busy').hidden)mode('pick');drawQueue()}
+ }finally{running=false;active=null;$('busy').hidden=true;
+  $('pick').hidden=!!viewing;
+  drawQueue()}
 }
 $('begin').onclick=()=>drain();
 $('pause').onclick=()=>{paused=!paused;drawQueue()};
 $('clear').onclick=()=>{queue.forEach(dispose);queue.length=0;$('playlistInfo').replaceChildren();reset();drawQueue()};
-$('more').onclick=()=>{if(!running){stop();mode('pick')}$('pick').scrollIntoView({block:'center'})};
+$('more').onclick=()=>{if(!running){closeResult();mode('pick');drawQueue()}$('pick').scrollIntoView({block:'center'})};
 if(!pub){
  $('openLink').onclick=submitLink;
  $('link').onpaste=e=>{const value=e.clipboardData?.getData('text');if(value){e.preventDefault();$('link').value=value.trim().split(/\s+/).join(' ');submitLink()}};
@@ -484,7 +545,7 @@ function redraw(){
 }
 function stop(){offset=Math.max(0,position());nodes.forEach(n=>{n.stop();n.disconnect()});gains.forEach(g=>g.disconnect());nodes=[];gains=[];$('play').textContent='▶'}
 async function play(){
- await ctx.resume();if(!buffers||nodes.length)return;
+ const token=revision;await ctx.resume();if(token!==revision||!buffers||nodes.length)return;
  const when=ctx.currentTime+.02;start=when-offset;
  nodes=buffers.map((buf,i)=>{const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=buf;g.gain.value=i===selected?1:0;gains.push(g);n.connect(g).connect(ctx.destination);n.start(when,offset);return n});
  $('play').textContent='Ⅱ';redraw()
@@ -503,7 +564,7 @@ function choose(i){selected=i;wave(i);['before','after'].forEach((id,j)=>{$(id).
  gains.forEach((g,j)=>g.gain.setTargetAtTime(i===j?1:0,ctx.currentTime,.004))}
 $('play').onclick=()=>nodes.length?stop():play();$('before').onclick=()=>choose(0);$('after').onclick=()=>choose(1);
 $('seek').oninput=()=>{const playing=nodes.length>0;stop();offset=+$('seek').value;redraw();if(playing)play()};
-function reset(){seq++;controller?.abort();stop();offset=0;buffers=meta=current=null;urls=urls.filter(url=>{if(queue.some(q=>q.url===url))return true;URL.revokeObjectURL(url);return false});$('err').textContent='';$('files').value='';mode('pick')}
+function reset(){closeResult();seq++;controller?.abort();urls=urls.filter(url=>{if(queue.some(q=>q.url===url))return true;URL.revokeObjectURL(url);return false});$('err').textContent='';$('files').value='';mode('pick')}
 $('again').onclick=()=>{$('link').value='';reset()};
 $('cancel').onclick=()=>{if(!running)return reset();paused=true;controller.abort()};
 async function run(file,signal,i,count,p,q=null){
@@ -514,7 +575,9 @@ async function run(file,signal,i,count,p,q=null){
  if(!pub && document.documentElement.dataset.decode==='browser' && ['aac','mp3','m4a','webm','opus','ogg'].includes(ext)){
   try{input=await pcm(file);kind='wav'}catch{}
  }
- const res=await fetch(file.link?'/link':q?'/link/file':'/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
+ const stem=file.outputStem||file.name.replace(/\.[^.]+$/,'');
+ const suffix=pub||$('suffix').checked;
+ const res=await fetch(file.link?'/link':q?'/link/file':'/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Track':encodeURIComponent(stem),'X-Suffix':String(+suffix),'X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
  if(!res.ok)throw Error(res.status===429?'queue':'clip');
  const reader=res.body.getReader(),decoder=new TextDecoder(),chunks=[];let prefix='',info,first=performance.now(),lastStage='';
  while(true){
@@ -547,22 +610,50 @@ async function run(file,signal,i,count,p,q=null){
  if(!info)throw Error('process');
  const body=new Blob(chunks);if(body.size!==info.dry+info.size)throw Error('process');
  const audio=body.slice(info.dry,body.size,info.ext==='.mp3'?'audio/mpeg':info.ext==='.flac'?'audio/flac':'audio/wav');
+ const filename=info.filename||stem+(suffix?'_AirRestore':'')+info.ext;
+ info.stem=info.stem||stem;
+ info.lew=$('engine').value==='lew';info.manual=p.cutoff_mode==='manual'||p.amount===0;
+ const dry=body.slice(0,info.dry,'audio/wav');
+ const data={filename,audio,dry,info,remote:!!file.link,error:info.band_loss?'bandLoss':null};
+ if(q){
+  const key=info.folderKey;delete info.folderKey;
+  const id=await historyOp('add',data);
+  if(signal.aborted){if(id)await historyOp('delete',id);return}
+  q.key=key;q.id=id;
+  Object.assign(q,data);q.file={name:filename,link:data.remote};
+  attach(q);
+  return
+ }
  const url=URL.createObjectURL(audio);urls.push(url);
- const filename=file.name.replace(/\.[^.]+$/,'')+'_AirRestore'+info.ext;
- if(q){q.key=info.folderKey;q.url=url;q.error=info.band_loss?'bandLoss':null}
- if(q||count>1){const a=document.createElement('a');a.href=url;a.download=filename;a.textContent='↓ '+filename;$('list').append(a);if(q){q.anchor=a;a.hidden=queue.length===1}}
- if(i!==count-1||q&&queue.some(x=>x.state==='waiting')&&!paused)return;
- current=file.link?new File([body.slice(0,info.dry)],file.name,{type:'audio/wav'}):file;meta=info;meta.lew=$('engine').value==='lew';meta.manual=p.cutoff_mode==='manual'||p.amount===0;
- $('save').href=url;$('save').download=filename;
- if($('auto').checked)$('xo').value=info.crossover_hz;
- $('xo').max=Math.min(22000,info.sr/2-100);
- $('play').disabled=true;
+ await showResult({...data,url,source:file})
+}
+function closeResult(){
+ revision++;stop();offset=0;viewing=buffers=meta=current=null;
+ $('done').hidden=$('advanced').hidden=$('graph').hidden=$('apply').hidden=true;
+ $('listening').textContent='';$('save').removeAttribute('href');$('seek').style.backgroundImage='none';$('clock').textContent='';
+}
+async function showResult(q,explicit=false){
+ if(explicit&&!running&&!$('busy').hidden){seq++;controller?.abort()}
+ const expanded=!$('advanced').hidden;
+ closeResult();viewing=q;
+ const token=revision;
+ ctx=ctx||new AudioContext();
+ current=q.source||new File([q.dry],q.filename.replace(/\.[^.]+$/,'.wav'),{type:'audio/wav'});
+ meta=q.info;current.outputStem=meta.stem;
+ $('listening').textContent=q.filename;
+ $('save').href=q.url;$('save').download=q.filename;
+ $('xo').max=Math.min(22000,meta.sr/2-100);
+ if($('auto').checked)$('xo').value=meta.crossover_hz;
+ $('play').disabled=$('seek').disabled=true;$('seek').value=0;choose(1);
+ $('done').hidden=$('apply').hidden=$('graph').hidden=false;
+ if(!running||!explicit)$('busy').hidden=$('pick').hidden=true;
+ diagnose();expand(expanded);drawQueue();
+ if(explicit)$('done').scrollIntoView({block:'nearest'});
  try{
-  const decoded=await Promise.all([body.slice(0,info.dry),audio].map(async blob=>ctx.decodeAudioData(await blob.arrayBuffer())));
-  if(signal.aborted)return;
-  buffers=decoded;$('seek').max=buffers[0].duration;$('play').disabled=false;choose(1);redraw()
- }catch{$('err').textContent=t('clip')}
- if(!signal.aborted){mode('done');diagnose();graph()}
+  const decoded=await Promise.all([q.dry,q.audio].map(async blob=>ctx.decodeAudioData(await blob.arrayBuffer())));
+  if(token!==revision)return;
+  buffers=decoded;$('seek').max=buffers[0].duration;$('play').disabled=$('seek').disabled=false;choose(selected);redraw()
+ }catch{if(token===revision)$('err').textContent=t('clip')}
 }
 // The browser decodes formats that may need FFmpeg on a minimal Windows installation.
 async function pcm(file){

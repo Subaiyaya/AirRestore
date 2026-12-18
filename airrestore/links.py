@@ -1,6 +1,7 @@
 """Desktop-only URL jobs. The HTTP client cannot supply paths or executable options."""
 from concurrent.futures import ThreadPoolExecutor, wait
 import json
+import re
 import secrets
 import threading
 import os
@@ -148,18 +149,51 @@ def prepare(url, folder, emit):
     return convert(folder, ffmpeg)
 
 
-def save(destination, original, result):
+def media_title(folder):
+    path = folder / "title.txt"
+    return path.read_text(encoding="utf8").strip() if path.is_file() else ""
+
+
+def output_name(title, ext, suffix=False, used=(), limit=180):
+    """Keep Unicode intact and bound both UTF-8 bytes and Windows UTF-16 units."""
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]+', "_", title).strip().rstrip(". ")
+    stem = stem or "AirRestore"
+    if re.match(r"^(?:CON|AUX|PRN|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]) *(?:\.|$)", stem, re.I):
+        stem = "_" + stem
+    taken = {name.casefold() for name in used}
+    number = 1
+    while True:
+        tail = ("_AirRestore" if suffix else "") + (f" ({number})" if number > 1 else "") + ext
+        if limit < len(tail) + 4:
+            raise OSError("output path too long")
+        base = stem.encode("utf8")[:limit-len(tail)].decode("utf8", "ignore").rstrip(" .\u200d")
+        name = (base or "_") + tail
+        if name.casefold() not in taken:
+            return name
+        number += 1
+
+
+_save_lock = threading.Lock()
+
+
+def save(destination, original, result, title="", suffix=False):
     try:
         destination.mkdir(parents=True, exist_ok=True)
         out = Path(tempfile.mkdtemp(prefix=time.strftime("AirRestore-%Y%m%d-%H%M%S-"), dir=destination))
         try:
             if original is not None:
                 shutil.copyfile(original, out/original.name)
-            shutil.copyfile(result, out/("AirRestore" + result.suffix))
+            with _save_lock:
+                used = (p.name for p in destination.glob("AirRestore-*/*")
+                        if p.suffix.lower() == result.suffix)
+                limit = min(180, 248 - len(str(out).encode("utf-16-le")) // 2)
+                name = output_name(title, result.suffix, suffix, used, limit)
+                with (out / name).open("xb") as dst, result.open("rb") as src:
+                    shutil.copyfileobj(src, dst)
         except OSError:
             shutil.rmtree(out, ignore_errors=True)
             raise
-        return str(out)
+        return str(out), name
     except OSError as exc:
         raise LinkError("saveError") from exc
 

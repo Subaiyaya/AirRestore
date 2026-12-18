@@ -41,6 +41,10 @@ Startup checks SHA-256 for both shared models, runtime packages and cached link 
 
 ## Desktop queue
 
+Select any finished track to compare the original and restored audio while the queue continues. Expand Advanced for both spectra. Reload the same local address in the same browser profile to replay completed tracks. Removing a row or clearing the queue deletes its browser previews and leaves exported files intact. Private browsing and storage limits can prevent persistence.
+
+Desktop and Colab exports use the video title or local filename with an optional `_AirRestore` suffix. Duplicates are numbered. In Colab, expand a finished row with **對比** to compare within the current runtime.
+
 1. Choose a folder or use `~/Downloads/AirRestore`. Drop files or paste public URLs. Playlists load metadata first (up to 500 tracks).
 2. Pick a batch format, reorder tracks and press Start. Add tracks during processing, pause after a track, cancel or retry individual failures. Folder opens the result. Link imports also keep the original stream in `original.mka`.
 3. Quick mode defaults to lossy 320 kbps MP3. In 1.6.1 the encoder low-pass filter is disabled. Lossy encoding can still reduce the highs. Windows fetches a verified 0.6 MB encoder on first MP3 export. Other platforms need libmp3lame. Use WAV or FLAC for lossless handoff. MP3 retains 32, 44.1 or 48 kHz and converts other rates to 48 kHz.

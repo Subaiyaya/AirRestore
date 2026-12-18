@@ -111,3 +111,4 @@ dist/
 !/tests/queue_ui.js
 !/windows/wheels.json
 private/
+!/tests/replay_ui.js

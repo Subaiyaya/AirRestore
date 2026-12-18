@@ -2,6 +2,7 @@
 import json
 import tempfile
 import threading
+from urllib.parse import unquote
 from pathlib import Path
 
 import numpy as np
@@ -154,7 +155,12 @@ def handle(handler, public, cfg, factory, lock, *, remote=False, save_local=Fals
                     lambda stage, f, eta=None: emit({"stage": stage, "fraction": f, "eta": eta}))
             if remote or save_local:
                 emit({"stage": "saving"})
-                meta["saved"] = links.save(destination, original if remote else None, result)
+                title = links.media_title(folder) if remote else ""
+                stem = title or unquote(handler.headers.get("X-Track", ""))
+                meta["saved"], meta["filename"] = links.save(
+                    destination, original if remote else None, result, stem,
+                    handler.headers.get("X-Suffix") == "1")
+                meta["stem"] = links.output_name(stem, "")
                 meta["folderKey"] = links.remember(meta["saved"])
             emit(meta)
             for path in (dry, result):

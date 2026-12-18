@@ -9,6 +9,8 @@ const path=require('node:path');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.argv[2]||'http://127.0.0.1:8765');
+  // Exercise the optional legacy suffix; the default is covered by replay_ui.js.
+  await page.evaluate(()=>document.querySelector('#suffix').click());
   const fixture=path.resolve(__dirname,'../docs/assets/demo_audio/reference.wav');
   const items=page.locator('#songs .song');
   const states=()=>items.evaluateAll(rows=>rows.map(r=>r.dataset.state));
@@ -50,7 +52,8 @@ const path=require('node:path');
   await page.click('#begin');
   await page.waitForFunction(()=>document.querySelectorAll('[data-state=complete]').length===3);
   assert.equal(await page.locator('[data-action=open]').count(),2);
-  assert.equal(await page.getAttribute('#save','download'),'reference_AirRestore.mp3');
+  assert.equal(await page.locator('#list a').nth(1).getAttribute('download'),'reference_AirRestore.mp3');
+  assert.equal(await page.getAttribute('#save','download'),'reference_AirRestore (2).mp3');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('[data-action=retry]');
   await page.waitForFunction(()=>document.querySelectorAll('[data-state=complete]').length===4);

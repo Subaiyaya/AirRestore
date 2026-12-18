@@ -18,6 +18,8 @@ const path = require('node:path');
     page.on('pageerror', e => errors.push(e.message));
     const base = process.argv[2] || 'http://127.0.0.1:8765';
     await page.goto(base);
+  // Exercise the optional legacy suffix; the default is covered by replay_ui.js.
+  await page.evaluate(()=>document.querySelector('#suffix').click());
     const pub = await page.evaluate(() => document.documentElement.dataset.public === '1');
     for (const selector of ['#link','#openLink','#folder','#update'])
       assert.equal(await page.isVisible(selector), !pub);

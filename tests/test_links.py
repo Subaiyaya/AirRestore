@@ -147,7 +147,7 @@ class YoutubeDL:
         assert download
         if url.endswith('/encrypted'):
             HlsFD.can_download('#EXT-X-KEY:METHOD=AES-128,URI="key"')
-        info = {'protocol': 'https', 'availability':'public'}
+        info = {'protocol': 'https', 'availability':'public', 'title':'Sample: title'}
         if url.endswith('/paid'):
             info['availability'] = 'premium_only'
         if url.endswith('/large'):
@@ -165,6 +165,7 @@ class YoutubeDL:
                 self.assertFalse((root/"track.media").exists())
             links.retrieve("https://example.org/album", root, root, "", lambda _: None)
             self.assertEqual((root/"track.media").read_bytes(), b"synthetic sample")
+            self.assertEqual(links.media_title(root), "Sample: title")
 
     def test_local_stream_and_original(self):
         base = self.start(server.Handler)
@@ -173,10 +174,13 @@ class YoutubeDL:
         sf.write(wave, .1*np.sin(2*np.pi*330*np.arange(sr)/sr), sr,
                  format="WAV", subtype="PCM_16")
 
+        title = ""
+
         def recorded(url, folder, package, deno, emit):
             self.assertEqual(url, "https://example.org/song")
             emit({"stage": "download", "bytes": len(wave.getvalue())})
             (folder/"track.media").write_bytes(wave.getvalue())
+            (folder/"title.txt").write_text(title, encoding="utf8")
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(links, "OUTPUT", Path(tmp)), \
                 patch.object(link_tools, "downloader", return_value=Path(tmp)), \
@@ -200,3 +204,13 @@ class YoutubeDL:
             self.assertEqual(sf.info(io.BytesIO(result)).frames, sr)
             self.assertEqual(len(result), item["size"])
             self.assertEqual(item["delay_samples"], 0)
+
+            title = '星空：日本語🌙 / "夏"'
+            response = io.BytesIO(self.post(base, "/link"))
+            while True:
+                item = json.loads(response.readline())
+                self.assertNotIn("error", item)
+                if item.get("done"):
+                    break
+            self.assertEqual(item["filename"], "星空：日本語🌙 _ _夏_.wav")
+            self.assertEqual((Path(item["saved"])/item["filename"]).read_bytes(), result)
