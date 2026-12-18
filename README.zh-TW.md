@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 [Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest)
 
-**Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩款公開安裝檔各約 126 MiB，內附 Overtone 和 Apollo。安裝檔尚未簽章。
+**Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩版共用 Overtone 和 Apollo（共 128 MB）。首次啟動先核對舊版模型和相容的 PyTorch，缺少或損毀才下載。預設解除安裝會保留共用檔案，勾選「一併刪除模型與執行套件」會影響兩版。安裝檔尚未簽章。
 
 安裝時連網下載 Python（11 MB），首次啟動再從原廠下載並核對執行套件（CPU 約 193 MB、GPU 約 2.59 GB）。保留紙雲進度視窗，若中斷可重開續傳。準備完成後即可離線使用。拖進有權使用的 WAV，按「開始」，在同一拍切換「修復前／修復後」，喜歡再下載。[安裝細節](docs/workflow.md)
 

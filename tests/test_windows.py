@@ -113,3 +113,68 @@ class PublicChecksums(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     write_checksum(path, path.with_suffix(".sha256"))
             self.assertFalse(list(folder.glob("*.sha256")))
+
+
+class SharedDesktop(unittest.TestCase):
+    def test_upgrade_cross_edition_and_repair(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / "shared"
+            old = root / "AirRestore-WebSetup-GPU"
+            old.mkdir()
+            specs = {}
+            for name in ("one", "two"):
+                blob = name.encode()
+                (old / name).write_bytes(blob)
+                specs[name] = (sha256(blob).hexdigest(), "https://example.org/" + name)
+            messages = []
+            with patch.object(b, "MODELS", specs), patch.object(b.urllib.request, "urlopen") as get:
+                self.assertTrue(b.models(shared, [old], messages.append))
+                self.assertIn("已找到之前下載的模型，略過下載", messages)
+                shutil.rmtree(old)
+                self.assertTrue(b.models(shared, [], messages.append))
+                get.assert_not_called()
+                (shared / "one").write_bytes(b"bad")
+                get.return_value = BytesIO(b"one")
+                self.assertFalse(b.models(shared, [], messages.append))
+                get.assert_called_once_with(specs["one"][1], timeout=90)
+                self.assertEqual((shared / "one").read_bytes(), b"one")
+                (shared / "one").unlink()
+                get.return_value = BytesIO(b"bad")
+                with self.assertRaises(ValueError):
+                    b.models(shared, [], messages.append)
+                self.assertFalse((shared / "one").exists())
+
+    def test_import_pinned_runtime_without_trusting_legacy_marker(self):
+        import json
+        deps = {"example": {"size": 3}}
+        key = sha256(json.dumps(deps, sort_keys=True).encode()).hexdigest()[:20]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = root / "old"
+            tree = old / "AirRestoreRuntime" / key
+            tree.mkdir(parents=True)
+            (tree / "module.py").write_bytes(b"abc")
+            pin = b.integrity.tree_digest(tree)
+            with patch.object(b, "TREES", {key: pin}), patch.object(b, "dependency_list", return_value=deps), \
+                    patch.object(b, "fetch", side_effect=RuntimeError("network")) as get:
+                ready = b.provision(root, "GPU", sources=[old])
+                get.assert_not_called()
+                self.assertEqual((ready / "module.py").read_bytes(), b"abc")
+                for path in (tree, ready):
+                    (path / "module.py").write_bytes(b"bad")
+                    path.with_suffix(".sha256").write_text(b.integrity.tree_digest(path))
+                with self.assertRaisesRegex(RuntimeError, "network"):
+                    b.provision(root, "GPU", sources=[old])
+
+    def test_find_both_old_layouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp)
+            programs = local / "Programs"
+            current = programs / "AirRestore-WebSetup-CPU-1.6.2"
+            current.mkdir(parents=True)
+            for name in ("AirRestore-WebSetup-GPU", "AirRestore-WebSetup-CPU-1.5.1",
+                         "AirRestore-WebSetup-GPU-1.6.1"):
+                legacy = programs / name
+                legacy.mkdir()
+                self.assertIn(legacy, list(b.installations(current, local)))

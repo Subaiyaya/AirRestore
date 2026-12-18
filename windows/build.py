@@ -67,9 +67,6 @@ def build(edition, prepare):
     label = edition + ("-Lew-Local" if include_lew else "")
     compiler = fetch("tools.zip", "https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.4.3/tools.innosetup.6.4.3.nupkg",
                      "9d67a2b1155ca5bc825475ceb907aa357c5feb42e474cfd5347eddeef5ad92a5")
-    weights = fetch("apollo.bin", "https://huggingface.co/JusperLee/Apollo/resolve/c68bd80fdd9c0d93d2f4a833cb154624f660a561/pytorch_model.bin", SHA)
-    ot = fetch("overtone-base.safetensors", "https://huggingface.co/mrfakename/overtone/resolve/332819db0abdbb45bfcbf24c2b83fd90cc3891d9/overtone-base.safetensors",
-               "bddbe8fb925fbce7f14025acc6b1fee1a866a19a753e3f6aa68e6af3ffba0ad2")
     if include_lew:
         third = fetch("lew.ckpt", "https://github.com/deton24/Lew-s-vocal-enhancer-for-Apollo-by-JusperLee/releases/download/uni/apollo_model_uni.ckpt",
                       "11433256eca90143d32f1108d156ac756fd0201fbc69e5f736def4062fb52186")
@@ -85,8 +82,6 @@ def build(edition, prepare):
         with zipfile.ZipFile(compiler) as z:
             z.extractall(Path(tmp)/"compiler")
         compiler_path = Path(tmp)/"compiler/tools/ISCC.exe"
-        shutil.copyfile(weights, dest/"apollo-c68bd80.bin")
-        shutil.copyfile(ot, dest/ot.name)
         if include_lew:
             shutil.copyfile(third, dest/"apollo-universal.ckpt")
         for pattern in ("*.py", "defaults.json", "overtone-base.json", "*_LICENSE.txt",

@@ -29,13 +29,15 @@ HOME = Path(os.environ.get("AIRRESTORE_HOME", Path.home() / ".airrestore")).expa
 CACHE_DIR = str((Path(ROOT) if SOURCE else HOME) / "cache")
 CACHE_VERSION = 1
 BUNDLED = Path(ROOT) / "apollo-c68bd80.bin"
-OFFICIAL = BUNDLED if (Path(ROOT) / "python311._pth").is_file() else HOME / BUNDLED.name
+DESKTOP = (Path(ROOT) / "python311._pth").is_file()
+MODEL_DIR = Path(os.environ.get("AIRRESTORE_DESKTOP_MODELS", ROOT)) if DESKTOP else HOME
+OFFICIAL = MODEL_DIR / BUNDLED.name
 URL = ("https://huggingface.co/JusperLee/Apollo/resolve/"
        "c68bd80fdd9c0d93d2f4a833cb154624f660a561/pytorch_model.bin")
 
 
 OT = OFFICIAL.with_name("overtone-base.safetensors")
-LEW = OFFICIAL.with_name("apollo-universal.ckpt")
+LEW = (BUNDLED if DESKTOP else OFFICIAL).with_name("apollo-universal.ckpt")
 OT_SHA = "bddbe8fb925fbce7f14025acc6b1fee1a866a19a753e3f6aa68e6af3ffba0ad2"
 LEW_SHA = "11433256eca90143d32f1108d156ac756fd0201fbc69e5f736def4062fb52186"
 OT_URL = ("https://huggingface.co/mrfakename/overtone/resolve/"

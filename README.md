@@ -20,7 +20,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 [Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest)
 
-**Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 126 MiB and include Overtone and Apollo. These installers are unsigned.
+**Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both editions share Overtone and Apollo (128 MB). First launch reuses verified models and compatible runtimes from earlier installations. Uninstall preserves them by default. Opting into removal affects both editions. These installers are unsigned.
 
 Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the progress window open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, press Start, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
 
@@ -35,7 +35,7 @@ Setup downloads Python (11 MB). First launch downloads verified runtime packages
 
 AirRestore looks for a steep spectral drop. Overtone estimates a stereo signal at 48 kHz. AirRestore aligns it, subtracts the original on a shared 44.1 kHz grid and blends the filtered difference above the cutoff. It preserves the input sample count and rate on the native PCM path. A narrow transition, quantization and whole-track gain reduction for true peaks can change lower frequencies. This estimates plausible highs. It cannot recover the original master.
 
-Startup checks SHA-256 for both bundled models, runtime packages and cached link tools. If files are damaged, the app downloads replacements. Repair requires a connection. [Model credits and licenses](NOTICE.md)
+Startup checks SHA-256 for both shared models, runtime packages and cached link tools. If files are damaged, the app downloads replacements. Repair requires a connection. [Model credits and licenses](NOTICE.md)
 
 ## Desktop queue
 

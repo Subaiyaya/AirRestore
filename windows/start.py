@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-from bootstrap import provision
+from bootstrap import desktop
 
 
 def main(card=None):
@@ -14,7 +14,7 @@ def main(card=None):
     os.chdir(root)
     os.environ.setdefault("OMP_NUM_THREADS", str(min(6, os.cpu_count() or 2)))
     report = card.report if card else print
-    runtime = provision(root, (root / "edition.txt").read_text(encoding="ascii").strip(), report)
+    runtime = desktop(root, (root / "edition.txt").read_text(encoding="ascii").strip(), report)
     report("載入音訊引擎  ·  Loading audio engine")
     sys.path.append(str(runtime))
     from airrestore.server import main as serve

@@ -1,5 +1,6 @@
 """Provision the user's local runtime from pinned publisher wheels, never from a build tree."""
 import concurrent.futures
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -149,7 +150,104 @@ def unpack(wheel, folder, progress=None, extracted=None):
                 pass
 
 
-def provision(root, edition, report=print):
+# Extracted trees of the pinned cp311/win_amd64 wheels. Never trust a
+# legacy installation's own adjacent marker as authority for imported code.
+TREES = {
+    "97edefd4ffb9434b9b25": "2ff85fe73163cf835eec71e7b027cfe3864aab62a6446320fb9a61cb71a64e20",
+    "e1e2e11048ce8987b10e": "def47fcadc387debe8539772b1744774dfc374a6555c06e91f8d391eb2110b65",
+}
+MODELS = {
+    "apollo-c68bd80.bin": ("99d9af7f1ff20e63c393035513a655392818d66b4d7fc23d658175c1f15e8d76",
+        "https://huggingface.co/JusperLee/Apollo/resolve/c68bd80fdd9c0d93d2f4a833cb154624f660a561/pytorch_model.bin"),
+    "overtone-base.safetensors": ("bddbe8fb925fbce7f14025acc6b1fee1a866a19a753e3f6aa68e6af3ffba0ad2",
+        "https://huggingface.co/mrfakename/overtone/resolve/332819db0abdbb45bfcbf24c2b83fd90cc3891d9/overtone-base.safetensors"),
+}
+
+
+def installations(root, local):
+    yield root
+    for edition in ("CPU", "GPU"):
+        prefix = "AirRestore-WebSetup-" + edition
+        for base in {root.parent, local / "Programs"}:
+            yield base / prefix
+            for version in ("1.5.", "1.6."):
+                yield from base.glob(prefix + "-" + version + "*")
+    if os.name == "nt":
+        import winreg
+        uninstall = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, uninstall) as keys:
+                for i in range(winreg.QueryInfoKey(keys)[0]):
+                    name = winreg.EnumKey(keys, i)
+                    if name.startswith(("AirRestore-WebSetup-CPU", "AirRestore-WebSetup-GPU")):
+                        with winreg.OpenKey(keys, name) as key:
+                            location = winreg.QueryValueEx(key, "InstallLocation")[0]
+                            if location and Path(location).is_absolute():
+                                yield Path(location)
+        except OSError:
+            pass
+
+
+@contextmanager
+def serialized(shared, report):
+    import msvcrt
+    shared.mkdir(parents=True, exist_ok=True)
+    with (shared / "setup.lock").open("a+b") as lock:
+        lock.seek(0)
+        while True:
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except PermissionError:
+                report("等待另一個 AirRestore 完成安裝")
+                time.sleep(1)
+        yield  # Closing the file also releases the lock on abnormal exit.
+
+
+def models(folder, sources, report):
+    folder.mkdir(parents=True, exist_ok=True)
+    reused = True
+    for name, (sha, url) in MODELS.items():
+        target = folder / name
+        if target.is_file() and digest(target) == sha:
+            continue
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:
+            stage = Path(tmp) / name
+            for base in sources:
+                src = base / name
+                try:
+                    if src.is_file() and digest(src) == sha:
+                        shutil.copyfile(src, stage)
+                        if digest(stage) == sha:
+                            break
+                except OSError:
+                    continue
+            else:
+                reused = False
+                report(f"下載並驗證模型  ·  {name}")
+                with urllib.request.urlopen(url, timeout=90) as response, stage.open("wb") as out:
+                    shutil.copyfileobj(response, out)
+                if digest(stage) != sha:
+                    raise ValueError(f"Model SHA-256 mismatch: {name}")
+            os.replace(stage, target)
+    if reused:
+        report("已找到之前下載的模型，略過下載")
+    return reused
+
+
+def desktop(root, edition, report):
+    local = Path(os.environ["LOCALAPPDATA"])
+    shared = local / "AirRestore" / "shared"
+    sources = list(dict.fromkeys(installations(root, local)))
+    with serialized(shared, report):
+        reused = models(shared / "models", sources + [Path.home() / ".airrestore"], report)
+        if reused:
+            time.sleep(1.2)  # Allow the desktop card to display the result.
+        os.environ["AIRRESTORE_DESKTOP_MODELS"] = str(shared / "models")
+        return provision(shared, edition, report, sources=sources)
+
+
+def provision(root, edition, report=print, *, sources=()):
     deps = dependency_list(edition)
     key = hashlib.sha256(json.dumps(deps, sort_keys=True).encode()).hexdigest()[:20]
     runtime = root / "AirRestoreRuntime"
@@ -163,11 +261,26 @@ def provision(root, edition, report=print):
 
     if ready.exists():
         report("正在核對執行套件 SHA-256  ·  Checking runtime")
-    if integrity.verified(ready, progress=checking):
+    pin = TREES.get(key)
+    if integrity.verified(ready, pinned=pin, progress=checking):
         return ready
     if ready.exists():
         report("執行套件損毀，正在修復  ·  Repairing runtime")
     runtime.mkdir(exist_ok=True)
+    if pin:
+        for source in sources:
+            previous = source / "AirRestoreRuntime" / key
+            if not previous.is_dir():
+                continue
+            report("核對舊版執行套件  ·  SHA-256")
+            if integrity.verified(previous, pinned=pin, progress=checking):
+                report("沿用已驗證的執行套件  ·  PyTorch")
+                with tempfile.TemporaryDirectory(dir=runtime) as tmp:
+                    stage = Path(tmp) / "packages"
+                    shutil.copytree(previous, stage)
+                    if integrity.verified(stage, pinned=pin):
+                        integrity.activate(stage, ready, pin)
+                        return ready
     cache = runtime / "download"
     print(f"Preparing {edition} runtime ({sum(x['size'] for x in deps.values())/1e6:.0f} MB). "
           "Restart to resume if interrupted.", flush=True)
@@ -232,10 +345,28 @@ def provision(root, edition, report=print):
                 pass
         report("核對已安裝檔案 SHA-256  ·  Verifying files")
         check_start = time.monotonic()
-        integrity.activate(folder, ready, integrity.tree_digest(folder, checking, extracted=extracted))
-    shutil.rmtree(cache, ignore_errors=True)
+        actual = integrity.tree_digest(folder, checking, extracted=extracted)
+        if pin and actual != pin:
+            raise ValueError("Unexpected runtime SHA-256")
+        integrity.activate(folder, ready, actual)
+    # Retain common wheels across editions but avoid duplicating large Torch archives.
+    for name, item in deps.items():
+        if name.startswith("torch=="):
+            (cache / (item["sha256"] + ".whl")).unlink(missing_ok=True)
     return ready
 
 
 if __name__ == "__main__":
-    print("Use start.py to launch AirRestore.")
+    if sys.argv[1:] == ["--purge-shared"]:
+        local = Path(os.environ["LOCALAPPDATA"]).resolve()
+        shared = local / "AirRestore" / "shared"
+        if shared.exists():
+            if shared.resolve() != shared:
+                raise ValueError("Unexpected shared path")
+            with serialized(shared, print):
+                for name in ("models", "AirRestoreRuntime"):
+                    folder = shared / name
+                    if folder.exists() and folder.resolve() == folder:
+                        shutil.rmtree(folder)
+    else:
+        print("Use start.py to launch AirRestore.")
