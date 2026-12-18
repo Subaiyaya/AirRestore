@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ## Try it
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.1)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest)
 
 **Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 126 MiB and include Overtone and Apollo. These installers are unsigned.
 
