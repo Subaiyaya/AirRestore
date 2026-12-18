@@ -87,11 +87,13 @@ dist/
 !/docs/assets/hero-spectrum.png
 !/docs/assets/flow.png
 !/tests/quick_ui.js
+!/tests/links_ui.js
 !/pinokio.js
 !/install.js
 !/start.js
 !/docs/assets/demo-before-after.gif
 !/docs/assets/demo-before-after.mp4
+!/docs/assets/demo-v1.4.1.jpg
 !/docs/assets/ui/
 /docs/assets/ui/*
 !/docs/assets/ui/ui-showcase.png

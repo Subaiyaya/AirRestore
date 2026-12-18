@@ -1,10 +1,10 @@
 [Setup]
 AppId=AirRestore-WebSetup-{#Edition}
 AppName=AirRestore {#Edition}
-AppVersion=1.4.1
+AppVersion=1.5.0
 VersionInfoProductName=AirRestore
-VersionInfoVersion=1.4.1.0
-VersionInfoProductVersion=1.4.1.0
+VersionInfoVersion=1.5.0.0
+VersionInfoProductVersion=1.5.0.0
 AppPublisher=AirRestore contributors
 DefaultDirName={localappdata}\Programs\AirRestore-WebSetup-{#Edition}
 DefaultGroupName=AirRestore

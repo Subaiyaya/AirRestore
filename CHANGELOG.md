@@ -1,6 +1,14 @@
 # Changes
 
-## 1.4.1 · Unreleased
+## 1.5.0 · 2026-12-18
+
+- Added desktop-only paste-to-download, automatic cutoff detection and repair, A/B playback and WAV export. Preserve the original audio stream and first output in a fresh folder.
+- Added verified first-use tool downloads, an explicit yt-dlp update button, three-language progress and retry messages, and one-item playlist handling.
+- Refuse protected or sign-in-only media. The hosted trial continues to accept short WAV uploads only.
+- Verify bundled Overtone and Apollo, runtime packages and cached link tools at startup and repair damaged files from verified downloads. Check derived audio before reuse. Added weight attributions and license links.
+- Rebuilt both public Windows editions. No downloader binaries or private checkpoints are bundled.
+
+## 1.4.1
 - Classic rendering now reports terminal errors, unlocks controls and bounds connection retries.
 - Windows public installers contain two models. Python and pinned runtime wheels come directly from upstream at setup and first launch. Local-only Lew packages are isolated.
 - Added retry, decoded export, dependency integrity and offline restart checks.

@@ -12,6 +12,8 @@ import urllib.request
 import urllib.parse
 import zipfile
 
+from airrestore import integrity
+
 CHUNK = 8 << 20
 
 
@@ -109,8 +111,12 @@ def provision(root, edition):
     key = hashlib.sha256(json.dumps(deps, sort_keys=True).encode()).hexdigest()[:20]
     runtime = root / "AirRestoreRuntime"
     ready = runtime / key
-    if ready.is_dir():
+    if ready.exists():
+        print("正在核對執行套件的 SHA-256，請稍候。 Checking runtime files…", flush=True)
+    if integrity.verified(ready):
         return ready
+    if ready.exists():
+        print("執行套件快取未通過 SHA-256 核對，正在重新取得，請保持網路連線。", flush=True)
     runtime.mkdir(exist_ok=True)
     cache = runtime / "download"
     print(f"Preparing {edition} runtime ({sum(x['size'] for x in deps.values())/1e6:.0f} MB). "
@@ -124,7 +130,8 @@ def provision(root, edition):
             print(f"[{i}/{len(deps)}] {name}", flush=True)
             wheel = fetch(cache, item)
             unpack(wheel, folder)
-        folder.rename(ready)
+        print("正在建立已驗證套件的 SHA-256 紀錄。 Verifying installed files…", flush=True)
+        integrity.activate(folder, ready, integrity.tree_digest(folder))
     shutil.rmtree(cache, ignore_errors=True)
     return ready
 

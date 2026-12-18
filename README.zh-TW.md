@@ -15,7 +15,7 @@
 
 ## 立即試用
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.4.1)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.5.0)
 
 **Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩款公開安裝檔各約 115 MiB，內附 Overtone 和 Apollo。安裝檔尚未簽章。
 
@@ -31,6 +31,26 @@
 ![截斷偵測與高頻混合](docs/assets/flow.png)
 
 先找頻譜突然掉落的位置。Overtone 在 48 kHz 預測立體聲，程式對齊後在 44.1 kHz 上扣掉原音，只把濾過的高頻差值混回去。原生 PCM 流程保留取樣率和長度。濾波過渡、量化及防超峰的整體降音量仍可能影響低頻。新增的高頻是模型推估，無法還原母帶。
+
+啟動時會核對兩個官方模型、執行套件與已下載工具的 SHA-256。檔案損毀時會在主控台提示並重新下載，需要連網。[模型來源與授權](NOTICE.md)
+
+## 本機版貼網址修復
+
+1. 先選儲存資料夾，預設是 `~/Downloads/AirRestore`。把公開網址貼到拖放區下方就會開始下載。播放清單網址只取第一項。
+2. 程式自動偵測截斷，需要時才補高頻。每次建立新資料夾，保留未重新壓縮的原音軌 `original.mka` 和輸出檔，預設為 `AirRestore.wav`。
+3. 在同一拍切換「修復前／修復後」。要另存一份或重新套用進階設定後，按「下載 WAV」。
+
+可嘗試 YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch 隨選影片、Vimeo 等 [yt-dlp 支援的平台](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)。個別網址仍可能失敗，包含 niconico 的加密串流。工具不讀取瀏覽器 Cookie，不處理需登入、付費、受 DRM 保護的內容或直播。Spaces 只收檔案。平台改版時可按「更新 yt-dlp」再重試。[首次下載與使用限制](docs/workflow.md#desktop-links)
+
+**只下載你有權使用的內容，並遵守各平台服務條款。**
+
+### 日本語 · ローカル版で URL から読み込む
+
+保存先を選び、ドロップ欄の下に公開 URL を貼り付けると、ダウンロード・高域の検出・補完が始まります。補完前後を同じ位置で試聴し、WAV を保存できます。プレイリストは先頭の1件だけです。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
+
+Windows 版は公式の Overtone と Apollo を同梱します。起動時にモデル、実行環境、保存済みのダウンロードツールを SHA-256 で確認し、破損時は通知して再取得します。再取得にはインターネット接続が必要です。
+
+**利用する権利のあるコンテンツだけをダウンロードし、各サービスの利用規約に従ってください。**
 
 ## 介面
 
@@ -75,7 +95,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 
 **每首都要修嗎？** 優先使用官方無損伴奏。自動模式找不到明顯截斷就會保留原音。鈸尾有沙聲時先降低補回量，或直接用原檔。部分歌曲的 20 kHz 以上仍可能偏弱。
 
-**貼 YouTube 連結能抓歌嗎？** 連結用於開啟原片核對。請匯入有權使用的本機檔案，工具不會從網址擷取音訊。
+**貼網址需要連網嗎？** 需要。首次會核對並下載工具，之後仍需連到來源網站。本機檔案可離線修復。
 
 **檔案會上傳嗎？** 本機運算會留存模型輸出快取。選擇線上試用或 Colab 才會把音檔交給對應服務。詳見[隱私與清理](docs/workflow.md)。
 

@@ -61,7 +61,7 @@ def model_hash(path):
     return file_sha256(path)
 
 
-def ensure_model(cfg):
+def ensure_model(cfg, *, repair=False):
     import tempfile
     from urllib.request import urlopen
     from .infer import OFFICIAL_SHA
@@ -73,22 +73,36 @@ def ensure_model(cfg):
     if path not in (OFFICIAL, OT):
         return str(path)
     digest, url = (OT_SHA, OT_URL) if path == OT else (OFFICIAL_SHA, URL)
-    if path.exists():
-        if file_sha256(path) != digest:
-            raise ValueError(f"SHA-256 mismatch. Check {path} before retrying.")
+    if path.is_file() and fresh_sha256(path) == digest:
         return str(path)
+    if path.exists() and not repair:
+        raise ValueError(f"SHA-256 mismatch. Check {path} before retrying.")
+    if repair:
+        print(f"{cfg['engine']} 模型缺少或損毀，正在重新下載並核對 SHA-256。", flush=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         part = Path(tmp.name)
     try:
         with urlopen(url, timeout=90) as src, part.open("wb") as dst:
             shutil.copyfileobj(src, dst)
-        if file_sha256(part) != digest:
+        if fresh_sha256(part) != digest:
             raise ValueError("Download failed SHA-256 verification")
         os.replace(part, path)
     finally:
         part.unlink(missing_ok=True)
     return str(path)
+
+
+def verify_desktop_models():
+    """Repair both bundled models, or only already downloaded models in a source install."""
+    bundled = (Path(ROOT) / "python311._pth").is_file()
+    for engine in ("overtone", "apollo"):
+        cfg = load_config(engine)
+        if bundled or Path(cfg["model_path"]).exists():
+            try:
+                ensure_model(cfg, repair=True)
+            except (OSError, ValueError) as exc:
+                raise RuntimeError(f"{engine} 模型無法通過驗證，請檢查網路和磁碟空間後重新啟動。") from exc
 
 
 def make_runner(cfg):
@@ -128,6 +142,11 @@ def to_model_sr(dry, sr):
 _hash_memo = {}
 
 
+def fresh_sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
 def file_sha256(path):
     st = os.stat(path)
     key = (os.path.abspath(path), st.st_size, st.st_mtime_ns)
@@ -155,6 +174,10 @@ def load_cache(input_path, model_path):
             meta = json.load(f)
         if meta.get("version") != CACHE_VERSION or meta.get("model_sha256") != model_hash(model_path):
             return None
+        if (meta.get("input_sha256") != file_sha256(input_path)
+                or meta.get("audio_sha256") != fresh_sha256(fp)):
+            print("音訊快取已過期或損毀，將使用原始音檔重新計算。", flush=True)
+            return None
         y, sr = sf.read(fp, dtype="float32", always_2d=True)
         y /= float(meta["store_gain"])
         return y.T, meta
@@ -170,6 +193,7 @@ def save_cache(input_path, model_path, y44, meta):
     sf.write(os.path.join(d, "model_out.flac"), np.ascontiguousarray((y44 * gain).T),
              MODEL_SR, format="FLAC", subtype="PCM_24")
     meta = dict(meta, version=CACHE_VERSION, store_gain=gain, input=os.path.abspath(input_path),
+                audio_sha256=fresh_sha256(os.path.join(d, "model_out.flac")),
                 input_sha256=file_sha256(input_path), model_sha256=model_hash(model_path),
                 created=time.strftime("%Y-%m-%d %H:%M:%S"))
     with open(os.path.join(d, "meta.json"), "w", encoding="utf-8") as f:

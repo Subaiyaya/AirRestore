@@ -42,8 +42,16 @@ def check_payload(dest, include_lew):
             continue
         if f.suffix in (".dll", ".exe", ".pyd", ".whl", ".pyc") or f.name == "direct_url.json":
             raise ValueError(f"Unexpected bundled runtime: {f.name}")
-        if f.suffix in (".bin", ".ckpt", ".safetensors"):
-            continue  # exact upstream bytes verified in fetch()
+        if f.suffix.lower() in {".wav", ".flac", ".ogg", ".opus", ".mp3", ".mka", ".aac", ".m4a", ".webm"}:
+            raise ValueError("Unexpected audio in installer")
+        if f.suffix.lower() in (".bin", ".ckpt", ".safetensors", ".pth", ".pt"):
+            if include_lew and f == dest/"apollo-universal.ckpt":
+                continue  # fetch() verifies this private-only variant.
+            allowed = {"apollo-c68bd80.bin": SHA,
+                       "overtone-base.safetensors": "bddbe8fb925fbce7f14025acc6b1fee1a866a19a753e3f6aa68e6af3ffba0ad2"}
+            if f.parent != dest or hashlib.sha256(f.read_bytes()).hexdigest() != allowed.get(f.name):
+                raise ValueError("Unexpected or corrupt model")
+            continue
         data = f.read_bytes().lower()
         for token in forbidden:
             if any(token.lower().encode(enc) in data for enc in ("utf8", "utf-16-le")):

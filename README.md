@@ -15,7 +15,7 @@
 
 ## Try it
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.4.1)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.5.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.5.0)
 
 **Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 115 MiB and include Overtone and Apollo. These installers are unsigned.
 
@@ -31,6 +31,26 @@ Setup downloads Python (11 MB). First launch downloads verified runtime packages
 ![Detection and high-band mixing](docs/assets/flow.png)
 
 AirRestore looks for a steep spectral drop. Overtone estimates a stereo signal at 48 kHz. AirRestore aligns it, subtracts the original on a shared 44.1 kHz grid and blends the filtered difference above the cutoff. It preserves the input sample count and rate on the native PCM path. A narrow transition, quantization and whole-track gain reduction for true peaks can change lower frequencies. This estimates plausible highs. It cannot recover the original master.
+
+Startup checks SHA-256 for both bundled models, runtime packages and cached link tools. If files are damaged, the console reports the problem and the app downloads replacements. Repair requires a connection. [Model credits and licenses](NOTICE.md)
+
+## Import a link on desktop
+
+1. Choose a folder or use `~/Downloads/AirRestore`. Paste a public URL below the drop zone. Pasting starts the download immediately. A playlist URL selects its first entry.
+2. AirRestore detects the cutoff, repairs the highs if needed and saves the original audio stream (`original.mka`, no lossy re-encoding) and output (`AirRestore.wav` by default) in a new folder.
+3. Switch Before / After at the same beat. Use Download WAV for another copy or after adjusting Advanced settings.
+
+[yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports sites including YouTube, YouTube Music, Bilibili, SoundCloud, Bandcamp, X, Twitch VOD and Vimeo. Individual links may fail. Encrypted niconico streams are refused. No browser cookies, sign-in, paid access, DRM or live streams. Spaces accepts files only. Use **Update yt-dlp** and retry if a site changes. [Limits and first-use downloads](docs/workflow.md#desktop-links)
+
+**Only download content you have the right to use and follow each platform’s terms of service.**
+
+### 日本語 · ローカル版で URL から読み込む
+
+保存先を選び、ドロップ欄の下に公開 URL を貼り付けると、ダウンロード・高域の検出・補完が始まります。補完前後を同じ位置で試聴し、WAV を保存できます。プレイリストは先頭の1件だけです。YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch VOD、Vimeo などが対象です。ニコニコ動画を含め、暗号化された配信、ログインや購入が必要な音源は利用できません。Spaces 版はファイルのみです。サイトの仕様が変わったら「yt-dlp を更新」をお試しください。
+
+Windows 版は公式の Overtone と Apollo を同梱します。起動時にモデル、実行環境、保存済みのダウンロードツールを SHA-256 で確認し、破損時は通知して再取得します。再取得にはインターネット接続が必要です。
+
+**利用する権利のあるコンテンツだけをダウンロードし、各サービスの利用規約に従ってください。**
 
 ## Interface
 
@@ -75,7 +95,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 
 **Should I process every track?** Prefer the original lossless instrumental. If no clear cutoff is found, auto mode skips processing. If cymbals sound brittle, lower Amount or keep the original. Results above 20 kHz can be weak.
 
-**Does pasting a YouTube link download the song?** The link opens the source for verification. Import a local file you have permission to use. The web app never extracts video audio from that URL.
+**Does link import work offline?** The first use fetches verified tools and every link contacts the source site. Local files still work offline.
 
 **Where does my audio go?** Desktop processing is local. The cache holds derived audio in the AirRestore home directory. Online trial and Colab processing send audio to their respective services. Read [privacy and cleanup](docs/workflow.md).
 

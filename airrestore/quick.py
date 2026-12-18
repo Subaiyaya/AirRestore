@@ -1,4 +1,4 @@
-"""One upload, one private response. No client paths, remote URLs or public file routes."""
+"""One upload, one private response. Desktop URLs use a separate, explicit entry point."""
 import json
 import tempfile
 import threading
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import audio_io, detect, pipeline
+from . import audio_io, detect, pipeline, links
 
 
 def options(headers):
@@ -75,7 +75,7 @@ def process(folder, source, params, public, cfg, factory, progress):
 slots = threading.BoundedSemaphore(3)
 
 
-def handle(handler, public, cfg, factory, lock):
+def handle(handler, public, cfg, factory, lock, *, remote=False):
     import shutil
     try:
         size = int(handler.headers.get("Content-Length", "0"))
@@ -88,7 +88,11 @@ def handle(handler, public, cfg, factory, lock):
             cfg = pipeline.load_config(engine)
             local_factory = factory
             factory = lambda: local_factory(cfg)
-        if ext not in ({"wav"} if public else {"wav","flac","aif","aiff","opus","m4a","ogg","aac","mp3","webm"}):
+        if remote:
+            if public or not 0 < size <= 16384:
+                raise ValueError("desktop only")
+            destination = links.OUTPUT
+        elif ext not in ({"wav"} if public else {"wav","flac","aif","aiff","opus","m4a","ogg","aac","mp3","webm"}):
             raise ValueError("extension")
         if not 0 < size <= (8 if public else 256) * 1024**2:
             raise ValueError("size")
@@ -111,23 +115,31 @@ def handle(handler, public, cfg, factory, lock):
         handler.close_connection = True
         with tempfile.TemporaryDirectory(prefix="airrestore-") as tmp:
             folder = Path(tmp)
-            source = folder / ("input." + ext)
             handler.connection.settimeout(120)
-            with source.open("wb") as dst:
-                while size:
-                    data = handler.rfile.read(min(size, 1024**2))
-                    if not data:
-                        return
-                    dst.write(data)
-                    size -= len(data)
+            if remote:
+                url = handler.rfile.read(size).decode("utf-8")
+                source, original = links.prepare(url, folder, emit)
+            else:
+                source = folder / ("input." + ext)
+                with source.open("wb") as dst:
+                    while size:
+                        data = handler.rfile.read(min(size, 1024**2))
+                        if not data:
+                            return
+                        dst.write(data)
+                        size -= len(data)
             emit({"stage": "wait"})
             with lock:
                 meta, dry, result = process(folder, source, params, public, cfg, factory,
                     lambda stage, f, eta=None: emit({"stage": stage, "fraction": f, "eta": eta}))
+            if remote:
+                meta["saved"] = links.save(destination, original, result)
             emit(meta)
             for path in (dry, result):
                 with path.open("rb") as src:
                     shutil.copyfileobj(src, handler.wfile)
+    except links.LinkError as exc:
+        emit({"error": str(exc)})
     except (ConnectionError, TimeoutError):
         return
     except Exception as exc:

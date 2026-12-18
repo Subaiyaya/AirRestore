@@ -223,7 +223,7 @@ def _no_local_runner():
 
 # ------------------------------------------------------------------ HTTP
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AirRestore/1.4"
+    server_version = "AirRestore/1.5"
 
     def log_message(self, fmt, *args):
         pass
@@ -285,6 +285,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(e)})
 
     def do_POST(self):
+        if self.path in ("/link", "/link/update", "/link/folder"):
+            if (not self._local() or self.headers.get("Origin") != "http://" + self.headers.get("Host", "")
+                    or self.headers.get_content_type() != "application/octet-stream"):
+                return self._send(403, {"error": "local only"})
+            from . import quick, links
+            if self.path == "/link":
+                return quick.handle(self, False, CFG, runner_factory, _runner_lock, remote=True)
+            try:
+                if self.path == "/link/folder":
+                    with _dialog_lock:
+                        return self._send(200, {"folder": links.choose_folder()})
+                with links.tools.LOCK:
+                    version = links.tools.downloader(links.ROOT, update=True).name
+                return self._send(200, {"version": version})
+            except Exception:
+                return self._send(400, {"error": "toolError"})
         if self._local() and self.path == "/quick" and self.headers.get_content_type() == "application/octet-stream":
             from .quick import handle
             return handle(self, False, CFG, runner_factory, _runner_lock)
@@ -398,6 +414,9 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=int(CFG.get("port", 8765)))
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
+    from . import links
+    pipeline.verify_desktop_models()
+    links.tools.verify_cached(links.ROOT)
     host = "127.0.0.1"
     srv = ThreadingHTTPServer((host, a.port), Handler)
     srv.daemon_threads = True

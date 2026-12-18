@@ -2,7 +2,9 @@
 
 ## Windows setup
 
-The two 1.4.1 public editions include models, the UI and a bootstrapper. Setup uses Windows PowerShell and the system ZIP library to extract a SHA-256 checked Python download. First launch downloads versioned wheels directly to the user's machine. Allow at least 2 GB of free disk space for CPU or 12 GB for GPU during provisioning. Download details and upstream license links are in [dependencies](dependencies.md). A failed setup or download can be retried by starting it again. Keep the computer online until the local web page opens. The desktop app can then run offline. Uninstall removes its private AirRestoreRuntime folder. Do not save personal data there.
+The two 1.5.0 public editions include models, the UI and a bootstrapper. Setup uses Windows PowerShell and the system ZIP library to extract a SHA-256 checked Python download. First launch downloads versioned wheels directly to the user's machine. Allow at least 2 GB of free disk space for CPU or 12 GB for GPU during provisioning. Download details and upstream license links are in [dependencies](dependencies.md). A failed setup or download can be retried by starting it again. Keep the computer online until the local web page opens. The desktop app can then run offline with intact runtime files and models. [Startup checks](dependencies.md#startup-checks) may require fresh downloads after corruption. Uninstall removes its private AirRestoreRuntime folder. Do not save personal data there.
+
+The first launch after upgrading from an older build without runtime integrity records may need to retrieve the runtime packages again.
 
 The public versions install side by side with older local test builds. Uninstall the old test build separately if it is no longer needed. The private Lew builds use distinct app IDs and folders, show a non-commercial restriction and never enter public release staging. Windows releases are unsigned. Verify the matching .sha256 file before starting.
 
@@ -19,6 +21,18 @@ Use --cutoff for a known cutoff or --crossover for manual placement. Manual plac
 The standalone Colab notebook uses Google-hosted compute, uploads the chosen file and downloads weights from Hugging Face. Disconnect and delete the runtime afterwards. The separate legacy bridge needs google-colab-cli 0.8.0 under envs/colab on Windows and its own login. It can use compute units. Do not use this method if you have no approved quota. Public trial servers should use the isolated Space entry point, never the desktop API. See [Google's policy](https://policies.google.com/privacy) and [Hugging Face's policy](https://huggingface.co/privacy).
 
 Pinokio scripts assume a compatible Python environment. Installation and opening inside the Pinokio app are pending validation. macOS packaging and native DAW plug-ins are future work.
+
+## Desktop links
+
+**Only download content you have the right to use and follow each platform’s terms of service.**
+
+Choose a destination before pasting a public HTTP(S) URL under the drop zone. The folder choice lasts until the desktop server closes. The default is `~/Downloads/AirRestore`, configurable with `AIRRESTORE_OUTPUT`. Pasting starts immediately. For a typed link press Enter or Start. Use links from trusted sources. Requests disclose your IP address to the site and its media hosts. The Space has no link endpoints.
+
+The first import retrieves [verified tools](dependencies.md#optional-link-tools) into `~/.airrestore/link-tools`. Windows downloads FFmpeg and, for YouTube, Deno. Allow about 300 MB of disk space for tools plus room for audio, temporary files and the model cache. Update yt-dlp checks PyPI for a stable version. Retry keeps the link in place. If access is private, restricted by region, paid, encrypted or requires sign-in, choose a different authorized file. No browser cookies or login prompts are used.
+
+YouTube, YouTube Music, Bilibili, SoundCloud, Bandcamp, X, Twitch VOD, Vimeo and niconico are among the sites recognized by yt-dlp. Success depends on each stream. The niconico sample tested used encrypted HLS and was rejected. Only the first playlist entry is attempted. A specific video URL containing a playlist ID selects that video. The downloader prefers the best audio-only stream. On sites offering only combined media it may temporarily fetch video too. FFmpeg copies the audio bitstream to Matroska Audio without re-encoding. Video and intermediate files are discarded. Multichannel sources are downmixed to stereo for processing. The original audio track retains its channels.
+
+Limits are 20 minutes, 256 MiB for the download and 256 MiB for the decoded float WAV (about 11 min 39 s at 48 kHz stereo), 32–96 kHz and a 10-minute download timeout. Live streams are excluded. No protection bypass is offered. A fresh output folder contains `original.mka` and `AirRestore.wav` (or FLAC if selected). The result shows the location. Even when automatic repair is skipped, link imports allow listening and WAV export. Apply changes reuses the decoded audio in the browser. Save the new version with Download. The first export remains intact.
 
 ## Code signing policy
 

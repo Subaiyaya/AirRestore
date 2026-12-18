@@ -44,7 +44,7 @@ main{position:relative;z-index:1;max-width:640px;margin:28px auto 60px;padding:0
 .btn.ghost{border:1.5px solid var(--ink)}
 .btn.big{height:58px;font-size:19px;width:100%}
 .url{display:flex;gap:10px;margin-top:16px}
-.url input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+.url input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
 .url input::placeholder{color:var(--mute)}
 .fmts{margin-top:12px;text-align:center;font-size:13px;color:var(--mute)}
 
@@ -153,13 +153,16 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <div class="drop" id="drop"><img src="/art/ink_drop.png" alt=""><h1 data-m="drop"></h1><button class="btn ghost" data-m="pick"></button></div>
 <input hidden type="file" id="files" multiple accept=".wav,.flac,.mp3,.m4a,.ogg,.opus,.aac,.aif,.aiff,.webm">
 <div class="url desktop"><input type="url" id="link"><button class="btn primary" id="openLink" data-m="start"></button></div>
+<div class="fmts desktop"><span data-t="rights"></span><br>
+<button class="link" id="folder" data-t="folder"></button> · <button class="link" id="update" data-t="update"></button>
+<div id="toolsInfo" role="status" style="overflow-wrap:anywhere"></div></div>
 <div class="fmts" id="formats"></div><div class="fmts" id="notice"></div>
 </section>
 <section class="card" id="busy" hidden role="status">
 <div class="file"><img src="/art/cloud_watercolor_1.png" alt=""><b id="trackName"></b></div>
 <progress id="bar" class="bar" max="1"></progress>
 <div class="ptxt"><b id="stage"></b><span id="eta"></span></div>
-<div class="steps"><span data-m="p1"></span><span data-m="p2"></span><span data-m="p3"></span></div>
+<div class="steps"><span id="downStep" data-t="download" hidden></span><span data-m="p1"></span><span data-m="p2"></span><span data-m="p3"></span></div>
 <button class="cancel" id="cancel" data-m="cancel"></button></section>
 <section class="card" id="done" hidden>
 <div class="diag"><img id="fixed" src="/art/cloud_cobalt_0.png" alt=""><span id="diagnosis"></span></div>
@@ -167,6 +170,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time"><div class="time" id="clock"></div></div>
 <div class="ab"><button id="before" data-m="before"></button><button id="after" class="on" data-m="after"></button></div>
 <a class="btn primary big dl" id="save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FBF8F1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg><span id="dl"></span></a>
+<div id="saved" class="fmts" style="overflow-wrap:anywhere" hidden></div>
 <div class="row2"><button class="link" id="again" data-m="again"></button><button class="advbtn" id="expand" aria-expanded="false"><span data-m="adv"></span><span class="chev">▾</span></button></div>
 </section>
 <div id="list"></div><p id="err" role="alert"></p>
@@ -197,8 +201,24 @@ const words={
 engine:['模型','モデル','Model'],nc:['僅限非商用','非商用限定','Non-commercial use only'],
 drop:['把伴奏拖到這裡','伴奏をここにドロップ','Drop your backing track here'],
 browse:['或點一下選檔','またはクリックして選択','or click to choose a file'],
-video:['核對原片','元動画を確認','View video'],link:['貼上 YouTube 連結核對原片','YouTube の URL で元動画を確認','Paste a YouTube link to check the source'],
-source:['請匯入有權使用的音檔，不會抓取影片。','使用許可のある音源を選択してください。動画は保存しません。','Choose an authorized audio file. Video downloads are not supported.'],
+link:["貼上 YouTube、SoundCloud 等公開網址", "YouTube、SoundCloud などの公開 URL", "Paste a YouTube, SoundCloud or other public URL"],
+rights:["只下載你有權使用的內容，並遵守各平台服務條款。播放清單只取第一項。", "権利のある音源のみを保存し、各サービスの規約を守ってください。リストは先頭のみ。", "Only download content you have rights to use and follow each platform’s terms. First playlist item only."],
+folder:["選擇儲存資料夾", "保存先を選択", "Choose folder"],
+update:["更新 yt-dlp", "yt-dlp を更新", "Update yt-dlp"],
+saved:["原音與輸出已存到", "元音源と出力の保存先", "Source and output saved to"],
+tools:["正在準備下載工具，首次使用需要一點時間", "ダウンロードツールを準備中（初回は時間がかかります）", "Preparing download tools. First use may take a moment."],
+download:["下載中", "ダウンロード中", "Downloading"],
+retry:["重試", "再試行", "Retry"],
+unsupported:["不支援這個網址，請改貼公開單曲或影片網址。", "非対応の URL です。公開動画か曲の URL をお試しください。", "Unsupported link. Try a public track or video."],
+privateLink:["私人、付費或會員限定內容無法下載。", "非公開・有料・会員限定のコンテンツには対応していません。", "Private, paid or members-only content is unavailable."],
+region:["平台限制了這個地區的播放權限。", "この地域では再生できません。", "Unavailable in this region."],
+login:["平台要求登入或驗證，無法下載。", "ログインまたは認証が必要です。", "The platform requires sign-in or verification."],
+protectedLink:["不支援加密或受保護的音訊。", "暗号化・保護された音声には対応していません。", "Encrypted or protected audio is unsupported."],
+network:["下載失敗，請確認網路和公開播放權限，或更新 yt-dlp 後重試。", "接続と公開設定を確認するか、yt-dlp を更新して再試行してください。", "Check the connection and public access, or update yt-dlp and retry."],
+limit:["只支援 20 分鐘、256 MiB 以內的非直播音訊。請確認取樣率和長度。", "ライブ以外の20分・256 MiB以内の音源をお試しください。", "Try a recording within 20 minutes and 256 MiB. Check sample rate and length."],
+decodeLink:["無法讀取音軌，請換一個來源。", "音声を読み込めません。別の音源をお試しください。", "Cannot read this audio track. Try a different source."],
+toolError:["下載工具準備失敗，請檢查網路和磁碟空間。", "ツールを準備できません。接続と空き容量を確認してください。", "Tool setup failed. Check your connection and free space."],
+saveError:["無法儲存，請選擇可寫入的資料夾。", "書き込み可能な保存先を選択してください。", "Choose a writable folder."],
 local:['音檔留在這台電腦','音源はこの端末で処理します','Audio stays on this computer'],
 trial:['試用會上傳音檔，請只選可分享的片段。','試聴用に音源を送信します。共有可能な部分のみ選択してください。','This trial uploads your clip. Only use audio you may share.'],
 check:['正在檢查伴奏','音源を確認中','Checking your track'], wait:['正在排隊','順番を待っています','Waiting in line'],ai:['正在補回高頻','高音域を補っています','Rebuilding the highs'],mix:['快好了','仕上げ中','Finishing up'],
@@ -218,19 +238,46 @@ function translate(){
  document.documentElement.lang=lang==='zh'?'zh-Hant':lang;$('lang').value=lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.querySelectorAll('[data-m]').forEach(e=>e.textContent=I18N[lang][e.dataset.m]);
- $('link').placeholder=I18N[lang].url; $('notice').textContent=pub?t('trial'):''; $('notice').hidden=!pub;
+ $('link').placeholder=t('link'); $('notice').textContent=pub?t('trial'):''; $('notice').hidden=!pub;
  $('formats').textContent=pub?'WAV · 44.1 / 48 kHz · ≤ 20 s · ≤ 8 MiB':I18N[lang].fmts;
  $('stage').textContent=t(jobstage);if(meta)diagnose();
 }
 $('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('air-lang',lang)}catch{}translate()};
-$('openLink').onclick=()=>{try{const u=new URL($('link').value);if(u.protocol==='https:' && /^(www\.|m\.|music\.)?(youtube\.com|youtu\.be)$/.test(u.hostname))window.open(u.href,'_blank','noopener,noreferrer')}catch{} $('notice').hidden=false;$('notice').textContent=t('source')};
+function submitLink(){
+ const link=$('link').value.trim();
+ if(pub||$('pick').hidden)return;
+ try{
+  const url=new URL(link);
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();
+  startFiles([{name:url.hostname+'.wav',link}])
+ }catch{$('err').textContent=t('unsupported')}
+}
+if(!pub){
+ $('openLink').onclick=submitLink;
+ $('link').onkeydown=e=>{if(e.key==='Enter')submitLink()};
+ $('link').oninput=e=>{
+  $('openLink').textContent=I18N[lang].start;
+  if(e.inputType==='insertFromPaste')submitLink()
+ };
+ for(const action of ['update','folder'])$(action).onclick=async()=>{
+  $('toolsInfo').textContent=action==='update'?t('tools'):t('folder');
+  $('folder').disabled=$('update').disabled=$('link').disabled=$('openLink').disabled=true;
+  try{
+   const response=await fetch('/link/'+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'}});
+   if(!response.ok)throw Error();
+   const info=await response.json();$('toolsInfo').textContent=info.folder||'yt-dlp '+info.version
+  }catch{$('toolsInfo').textContent=t(action==='folder'?'saveError':'toolError')}
+  finally{$('folder').disabled=$('update').disabled=$('link').disabled=$('openLink').disabled=false}
+ }
+}
 function expand(show){$('advanced').hidden=!show;$('expand').setAttribute('aria-expanded',String(show));document.querySelector('.chev').textContent=show?'▴':'▾';if(show)graph()}
 $('expand').onclick=()=>expand($('advanced').hidden);
 function mode(id){expand(false);for(const v of ['pick','busy','done'])$(v).hidden=v!==id;$('apply').hidden=$('graph').hidden=id!=='done';$('batch').disabled=id==='busy'}
 function params(){return {amount:+$('amount').value/100,deharsh:+$('soft').value/100,airmatch:$('air').checked,format:$('fmt').value,cutoff_mode:$('auto').checked?'auto':'manual',crossover_hz:+$('xo').value}}
 function diagnose(){
  const skip=meta.bypassed&&!meta.manual;
- for(const el of document.querySelectorAll('.player,.ab,#save'))el.hidden=skip;
+ for(const el of document.querySelectorAll('.player,.ab,#save'))el.hidden=skip&&!meta.saved;
+ $('saved').hidden=!meta.saved;$('saved').textContent=meta.saved?t('saved')+' '+meta.saved:'';
  $('diagnosis').textContent=(meta.lew?t('nc')+' · ':'')+(skip?t('skip'):meta.manual||!meta.cutoff_hz?t('manual'):(meta.cutoff_hz/1000).toFixed(1)+t('ok'));
  const w=I18N[lang];
  $('lewOption').textContent=['高品質 · Lew Universal','高品質 · Lew Universal','High quality · Lew Universal'][['zh','ja','en'].indexOf(lang)];
@@ -305,15 +352,17 @@ function choose(i){selected=i;wave(i);['before','after'].forEach((id,j)=>{$(id).
 $('play').onclick=()=>nodes.length?stop():play();$('before').onclick=()=>choose(0);$('after').onclick=()=>choose(1);
 $('seek').oninput=()=>{const playing=nodes.length>0;stop();offset=+$('seek').value;redraw();if(playing)play()};
 function reset(){seq++;controller?.abort();stop();offset=0;buffers=meta=current=null;urls.forEach(URL.revokeObjectURL);urls=[];$('list').replaceChildren();$('err').textContent='';$('files').value='';mode('pick')}
-$('again').onclick=$('cancel').onclick=reset;
+$('again').onclick=()=>{$('link').value='';reset()};
+$('cancel').onclick=reset;
 async function run(file,signal,i,count,p){
  $('trackName').textContent=file.name;const ext=file.name.split('.').pop().toLowerCase();
  if(file.size>(pub?8:256)*1024**2||pub&&ext!=='wav')throw Error('clip');
- let input=file,kind=ext;
+ $('downStep').hidden=!file.link;
+ let input=file.link||file,kind=ext;
  if(!pub && document.documentElement.dataset.decode==='browser' && ['aac','mp3','m4a','webm','opus','ogg'].includes(ext)){
   try{input=await pcm(file);kind='wav'}catch{}
  }
- const res=await fetch('/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
+ const res=await fetch(file.link?'/link':'/quick',{method:'POST',body:input,headers:{'Content-Type':'application/octet-stream','X-Extension':kind,'X-Model':$('engine').value,'X-Settings':JSON.stringify(p)},signal});
  if(!res.ok)throw Error(res.status===429?'queue':'clip');
  const reader=res.body.getReader(),decoder=new TextDecoder(),chunks=[];let prefix='',info,first=performance.now();
  while(true){
@@ -324,7 +373,10 @@ async function run(file,signal,i,count,p){
    const a=JSON.parse(prefix+decoder.decode(data.slice(0,k)));prefix='';data=data.slice(k+1);
    if(a.error)throw Error(a.error);
    if(a.done){info=a;break}
-   jobstage=a.stage;document.querySelectorAll('.steps span').forEach((el,n)=>el.className=n===({check:0,ai:1,mix:2}[a.stage]||0)?'now':'');$('stage').textContent=(count>1?(i+1)+' / '+count+' · ':'')+t(jobstage);
+   jobstage=a.stage;document.querySelectorAll('.steps span').forEach((el,n)=>el.className=n===({tools:0,download:0,check:1,wait:1,ai:2,mix:3}[a.stage]??1)?'now':'');
+   if(a.stage==='download')$('eta').textContent=a.bytes?(a.bytes/1048576).toFixed(1)+' MiB':'';
+   if(a.stage==='check'){$('eta').textContent='';first=performance.now()}
+   $('stage').textContent=(count>1?(i+1)+' / '+count+' · ':'')+t(jobstage);
    if(a.eta)$('eta').textContent=t('remaining')+a.eta+t('seconds');
    if(a.stage==='ai' && a.fraction){$('bar').value=a.fraction;const left=Math.round((performance.now()-first)/1000*(1/a.fraction-1));$('eta').textContent=left>0?t('remaining')+left+t('seconds'):''}
   }
@@ -337,7 +389,7 @@ async function run(file,signal,i,count,p){
  const filename=file.name.replace(/\.[^.]+$/,'')+'_AirRestore'+info.ext;
  if(count>1){const a=document.createElement('a');a.href=url;a.download=filename;a.textContent='↓ '+filename;$('list').append(a)}
  if(i!==count-1)return;
- current=file;meta=info;meta.lew=$('engine').value==='lew';meta.manual=p.cutoff_mode==='manual'||p.amount===0;
+ current=file.link?new File([body.slice(0,info.dry)],file.name,{type:'audio/wav'}):file;meta=info;meta.lew=$('engine').value==='lew';meta.manual=p.cutoff_mode==='manual'||p.amount===0;
  $('save').href=url;$('save').download=filename;
  if($('auto').checked)$('xo').value=info.crossover_hz;
  $('xo').max=Math.min(22000,info.sr/2-100);
@@ -361,12 +413,13 @@ async function pcm(file){
  return data
 }
 async function startFiles(files){
- if(!files.length)return;const all=Array.from(files);reset();const id=seq;controller=new AbortController();
+ if(!files.length)return;const all=Array.from(files);reset();$('openLink').textContent=I18N[lang].start;const id=seq;controller=new AbortController();
  ctx=ctx||new AudioContext();ctx.resume();mode('busy');const p=params();
  try{for(const [i,file] of all.entries()){
-  if(seq!==id)return;jobstage='check';$('bar').removeAttribute('value');$('stage').textContent=t(jobstage);$('eta').textContent='';
+  if(seq!==id)return;jobstage=file.link?'tools':'check';$('bar').removeAttribute('value');$('stage').textContent=t(jobstage);$('eta').textContent='';
   await run(file,controller.signal,i,all.length,p)
- }}catch(e){if(id!==seq)return;mode('pick');$('err').textContent=t(words[e.message]?e.message:'process')}
+ }}catch(e){if(id!==seq)return;mode('pick');if(all[0].link)$('openLink').textContent=t('retry');
+ $('err').textContent=t(Object.hasOwn(words,e.message)?e.message:'process')}
 }
 $('files').multiple=!pub;if(pub)$('files').accept='.wav';
 $('apply').onclick=()=>startFiles([current]);$('drop').onclick=$('batch').onclick=()=>$('files').click();
