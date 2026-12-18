@@ -23,6 +23,9 @@ Use a fresh runtime. Review the source cells below before running.
 """)
 add("code", """#@title Install dependencies · 安裝套件 · セットアップ
 import sys, tempfile, subprocess, os
+from ctypes.util import find_library
+if not find_library("mp3lame"):
+    subprocess.check_call(["apt-get", "install", "-y", "libmp3lame0"])
 from pathlib import Path
 subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "torch>=2.6", "safetensors>=0.5",
                        "soundfile>=0.14.0","ipywidgets>=8", "scipy>=1.12", "numpy>=1.26"])
@@ -31,7 +34,7 @@ root = Path(work.name)
 pkg = root / "airrestore"
 pkg.mkdir()
 """)
-for f in ["__init__.py", "__main__.py", "link_worker.py", "links.py", "link_tools.py", "integrity.py", "pipeline.py", "audio_io.py", "detect.py", "post.py",
+for f in ["__init__.py", "__main__.py", "link_worker.py", "links.py", "link_tools.py", "integrity.py", "pipeline.py", "audio_io.py", "mp3.py", "detect.py", "post.py",
           "infer.py", "apollo_model.py", "defaults.json", "APOLLO_LICENSE.txt", "ot_blocks.py", "ot_spectral.py",
           "ot_models.py", "ot_inference.py", "ot_runner.py", "overtone-base.json", "OVERTONE_LICENSE.txt"]:
     data = (Path("airrestore")/f).read_text(encoding="utf8")

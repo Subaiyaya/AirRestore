@@ -21,6 +21,29 @@ from space.app import Trial
 
 
 class Downloader(unittest.TestCase):
+    def test_cancel_tool_progress_does_not_write_twice(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from airrestore import quick
+        url = b"https://www.youtube.com/watch?v=WwHux5QZfC8"
+        for where in ("write", "flush"):
+            with self.subTest(where=where):
+                h = Mock(headers={"Content-Length": str(len(url))}, rfile=io.BytesIO(url))
+                getattr(h.wfile, where).side_effect = [None, ConnectionAbortedError(10053, "aborted")]
+                with patch.object(links, "wait", return_value=SimpleNamespace(not_done=True)), \
+                     patch.object(link_tools, "downloader"), patch.object(link_tools, "executable"), \
+                     patch.object(links, "retrieve") as retrieve:
+                    quick.handle(h, False, {}, None, None, remote=True)
+                self.assertEqual(h.wfile.write.call_count, 2)
+                self.assertNotIn(b'"error"', h.wfile.write.call_args.args[0])
+                retrieve.assert_not_called()
+
+    def test_upstream_disconnect_still_reports_tool_error(self):
+        with patch.object(link_tools, "downloader", side_effect=ConnectionResetError()), \
+             patch.object(link_tools, "executable"):
+            with self.assertRaisesRegex(links.LinkError, "toolError"):
+                links.prepare("https://example.org/song", Path("."), lambda _: None)
+
     def test_policy(self):
         for url in ("file://localhost/clip.wav", "http://localhost/", "http://127.0.0.1/",
                     "https://name:secret@example.org/", "https://example.org:1234/a",

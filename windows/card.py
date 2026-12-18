@@ -32,6 +32,7 @@ $face=New-Object Drawing.Font('Microsoft JhengHei UI',11)
 $bold=New-Object Drawing.Font('Segoe UI',19,[Drawing.FontStyle]::Bold)
 $script:state=$null
 $script:elapsed=[Diagnostics.Stopwatch]::StartNew()
+$script:stage=[Diagnostics.Stopwatch]::StartNew()
 $form.Add_Paint({
  $g=$_.Graphics
  $g.TextRenderingHint='ClearTypeGridFit'
@@ -69,6 +70,7 @@ $timer.Add_Tick({
   $raw=[IO.File]::ReadAllText($env:AIR_STATUS)
   if($raw -ne $script:state){
    $data=ConvertFrom-Json -InputObject $raw
+   if($data.progress -lt 0 -and $title.Text -ne $data.title){$script:stage.Restart()}
    $script:state=$raw
    $script:progress=$data.progress
    $title.Text=$data.title
@@ -80,7 +82,8 @@ $timer.Add_Tick({
   $bar.Left=[int](173+173*[Math]::Sin($script:elapsed.Elapsed.TotalSeconds*2))
  }else{$bar.Left=0;$bar.Width=[int](436*$script:progress)}
  $caption.Text=$script:detail
- if($script:progress -lt 1){$caption.Text+='   '+$script:elapsed.Elapsed.ToString('hh\:mm\:ss')}
+ if($script:progress -lt 0){$caption.Text+='   已過 '+[int]$script:stage.Elapsed.TotalSeconds+' 秒'}
+ elseif($script:progress -lt 1){$caption.Text+='   '+$script:elapsed.Elapsed.ToString('hh\:mm\:ss')}
 })
 $timer.Start()
 [void]$form.ShowDialog()

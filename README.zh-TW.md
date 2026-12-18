@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ## 立即試用
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.0)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.1)
 
 **Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩款公開安裝檔各約 126 MiB，內附 Overtone 和 Apollo。安裝檔尚未簽章。
 
@@ -41,7 +41,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 1. 先選儲存資料夾，預設是 `~/Downloads/AirRestore`。拖入多個檔案或貼上多個公開網址。歌單會先讀取曲目，最多 500 首。
 2. 選整批輸出格式、調整順序，按「開始」。可途中追加、暫停下一首、取消當前項目或重試失敗項目。每首各存一個資料夾，連結另保留原音軌 `original.mka`。
-3. 點「資料夾」開啟成品。快速頁預設 MP3 320 kbps，屬有損壓縮，約 20 kHz 以上會衰減。混音或保留最高頻請選 WAV／FLAC。32、44.1、48 kHz 可直接編碼，其他取樣率的 MP3 會轉成 48 kHz。
+3. 點「資料夾」開啟成品。快速頁預設 MP3 320 kbps，1.6.1 已關閉編碼器低通，但有損壓縮仍可能削弱高頻。Windows 首次輸出 MP3 另下載約 0.6 MB 的編碼器，其他平台需安裝 libmp3lame。混音或保留最高頻請選 WAV／FLAC。32、44.1、48 kHz 可直接編碼，其他取樣率的 MP3 會轉成 48 kHz。
 
 可嘗試 YouTube、YouTube Music、Bilibili、SoundCloud、Bandcamp、X、Twitch 隨選影片、Vimeo 等 [yt-dlp 支援的平台](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)。個別網址仍可能失敗，包含 niconico 的加密串流。工具不讀取瀏覽器 Cookie，不處理需登入、付費、受 DRM 保護的內容或直播。Spaces 只收檔案。平台改版時可按「更新 yt-dlp」再重試。[首次下載與使用限制](docs/workflow.md#desktop-links)
 

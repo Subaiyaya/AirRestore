@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 ## Try it
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.0/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.0)
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.6.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.6.1)
 
 **Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 126 MiB and include Overtone and Apollo. These installers are unsigned.
 
@@ -41,7 +41,7 @@ Startup checks SHA-256 for both bundled models, runtime packages and cached link
 
 1. Choose a folder or use `~/Downloads/AirRestore`. Drop files or paste public URLs. Playlists load metadata first (up to 500 tracks).
 2. Pick a batch format, reorder tracks and press Start. Add tracks during processing, pause after a track, cancel or retry individual failures. Folder opens the result. Link imports also keep the original stream in `original.mka`.
-3. Quick mode defaults to lossy 320 kbps MP3. Frequencies above about 20 kHz roll off. Use WAV or FLAC for lossless handoff. MP3 retains 32, 44.1 or 48 kHz and converts other rates to 48 kHz.
+3. Quick mode defaults to lossy 320 kbps MP3. In 1.6.1 the encoder low-pass filter is disabled. Lossy encoding can still reduce the highs. Windows fetches a verified 0.6 MB encoder on first MP3 export. Other platforms need libmp3lame. Use WAV or FLAC for lossless handoff. MP3 retains 32, 44.1 or 48 kHz and converts other rates to 48 kHz.
 
 [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports sites including YouTube, YouTube Music, Bilibili, SoundCloud, Bandcamp, X, Twitch VOD and Vimeo. Individual links may fail. Encrypted niconico streams are refused. No browser cookies, sign-in, paid access, DRM or live streams. Spaces accepts files only. Use **Update yt-dlp** and retry if a site changes. [Limits and first-use downloads](docs/workflow.md#desktop-links)
 

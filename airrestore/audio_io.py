@@ -100,7 +100,6 @@ def write(path, x, sr, fmt="wav24", bypass=False):
     x, info = protect(x, bypass and safe)
     info["output_subtype"] = subtype
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    options = {}
     if fmt == "mp3":
         # MPEG-1 Layer III supports 32/44.1/48 kHz. Preserve native rates when possible.
         if sr not in (32000, 44100, 48000):
@@ -109,12 +108,14 @@ def write(path, x, sr, fmt="wav24", bypass=False):
             g = gcd(48000, sr)
             x = resample_poly(x, 48000//g, sr//g, axis=-1, window=("kaiser", 12))
             sr = 48000
-        options.update(bitrate_mode="CONSTANT", compression_level=0.0)
         info.update(output_sr=sr, output_samples=x.shape[1])
 
     def encode(samples):
+        if fmt == "mp3":
+            from . import mp3
+            return mp3.encode(path, samples, sr)
         with sf.SoundFile(path, "w", samplerate=sr, channels=samples.shape[0], format=sfmt,
-                          subtype=subtype, **options) as stream:
+                          subtype=subtype) as stream:
             for a in range(0, samples.shape[1], 1 << 19):
                 stream.write(np.ascontiguousarray(samples[:, a:a+(1 << 19)].T))
 
@@ -130,6 +131,14 @@ def write(path, x, sr, fmt="wav24", bypass=False):
             info["gain_db"] += float(20*np.log10(gain))
             decoded, _ = sf.read(path, dtype="float32", always_2d=True)
             peak = true_peak(decoded.T)
+        if sr >= 44100:
+            from scipy.signal import welch
+            def bands(signal):
+                f, z = welch(signal, sr, nperseg=min(8192, signal.shape[1]))
+                return np.array([z[:, (f >= lo) & (f < hi)].sum() for lo, hi in
+                                 ((15500, 20000), (20100, 20300), (20300, 20500), (20500, 22000))])
+            before, after = bands(x), bands(decoded.T)
+            info["band_loss"] = bool(np.any((before > 1e-12) & (after < before*.5)))
         x = decoded.T
         info.update(true_peak_dbtp=round(20*np.log10(max(peak, 1e-12)), 5),
                     clipped=bool(np.max(np.abs(x)) > 1), output_samples=x.shape[1])

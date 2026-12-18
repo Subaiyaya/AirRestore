@@ -34,6 +34,8 @@ const path=require('node:path');
   await page.waitForFunction(()=>document.querySelectorAll('.song').length===2);
   await page.locator('[data-action=up]').last().click();
   assert.match(await items.first().textContent(),/last/);
+  assert.match(await page.textContent('#playlistInfo'),/可能略過不可用項目/);
+  assert.match(await page.textContent('[data-t=firstTools]'),/86 MB/);
   await page.setInputFiles('#files',fixture);
   assert.deepEqual(await states(),['waiting','waiting','waiting']);
   assert.equal(calls,0);

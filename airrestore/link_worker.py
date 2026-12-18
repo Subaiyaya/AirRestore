@@ -6,7 +6,7 @@ import re
 import socket
 import subprocess
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 LIMIT = 256 << 20
 SECONDS = 1200
@@ -123,17 +123,28 @@ def extract(url, deno, playlist=False):
             info = ydl.extract_info(url, download=False)
             check({k: info.get(k) for k in ("availability", "has_drm", "hls_aes")})
             items = []
+            ids = parse_qs(urlsplit(url).query).get("video_ids", [""])[0]
+            requested = len([x for x in ids.split(",") if x]) if urlsplit(url).path == "/watch_videos" else 0
+            known = info.get("playlist_count")
+            total = max(requested, known if isinstance(known, int) else 0)
+            unavailable = 0
+            seen = 0
             for row in info.get("entries") or ():
-                if len(items) >= 500:
+                seen += 1
+                if seen > 500:
                     raise ValueError("limit exceeded")
-                if not row:
+                if (not row or row.get("availability") in ("private", "needs_auth", "premium_only", "subscriber_only")
+                        or str(row.get("title", "")).lower() in ("[deleted video]", "[private video]")
+                        or not (row.get("webpage_url") or row.get("url"))):
+                    unavailable += 1
                     continue
                 target = row.get("webpage_url") or row.get("url")
                 validate(target)
                 items.append({"link": target, "name": str(row.get("title") or target)[:180]})
-            if not items:
+            if not seen and not total:
                 raise ValueError("unsupported")
-            print(json.dumps(items, ensure_ascii=True))
+            print(json.dumps(dict(items=items, total=max(total, seen) if total else None,
+                                  unavailable=unavailable), ensure_ascii=True))
             return
     with PublicMedia(opts) as ydl:
         try:

@@ -2,9 +2,9 @@
 
 ## Windows setup
 
-The two 1.6.0 public editions include models, the UI and a bootstrapper. Setup uses Windows PowerShell and the system ZIP library to extract a SHA-256 checked Python download. First launch downloads versioned wheels directly to the user's machine. Allow at least 2 GB of free disk space for CPU or 12 GB for GPU during provisioning. Download details and upstream license links are in [dependencies](dependencies.md). A failed setup or download can be retried by starting it again. Keep the computer online until the local web page opens. The desktop app can then run offline with intact runtime files and models. [Startup checks](dependencies.md#startup-checks) may require fresh downloads after corruption. Uninstall removes its private AirRestoreRuntime folder. Do not save personal data there.
+The two 1.6.1 public editions include models, the UI and a bootstrapper. Setup uses Windows PowerShell and the system ZIP library to extract a SHA-256 checked Python download. First launch downloads versioned wheels directly to the user's machine. Allow at least 2 GB of free disk space for CPU or 12 GB for GPU during provisioning. Download details and upstream license links are in [dependencies](dependencies.md). A failed setup or download can be retried by starting it again. Keep the computer online until the local web page opens. The desktop app can then run offline with intact runtime files and models. [Startup checks](dependencies.md#startup-checks) may require fresh downloads after corruption. Uninstall removes its private AirRestoreRuntime folder. Do not save personal data there.
 
-The first launch after upgrading from an older build without runtime integrity records may need to retrieve the runtime packages again.
+Version 1.6.1 uses separate installation folders, shortcuts and uninstall records per edition and version. The first launch after upgrading from an older build without runtime integrity records may need to retrieve the runtime packages again.
 
 The public versions install side by side with older local test builds. Uninstall the old test build separately if it is no longer needed. The private Lew builds use distinct app IDs and folders, show a non-commercial restriction and never enter public release staging. Windows releases are unsigned. Verify the matching .sha256 file before starting.
 
@@ -27,6 +27,8 @@ Pinokio scripts assume a compatible Python environment. Installation and opening
 **Only download content you have the right to use and follow each platform’s terms of service.**
 
 Choose a destination before pasting a public HTTP(S) URL under the drop zone. The folder choice lasts until the desktop server closes. The default is `~/Downloads/AirRestore`, configurable with `AIRRESTORE_OUTPUT`. Paste one or more URLs or type a URL and press Enter. Files and links enter a queue. Press Start to process them in order. The format is locked during a batch. A pause takes effect between tracks. Cancellation stops the current request at the next progress check. Failed items can be retried individually. Use links from trusted sources. Requests disclose your IP address to the site and its media hosts. The Space has no link endpoints.
+
+Windows displays the size before importing a link. Allow about 42 MB for most providers and 86 MB for YouTube. An MP3 export also needs a 0.6 MB verified LAME package on first use. Each playlist has its own number and shows missing entries if the total is available. Cancelling a request closes the progress stream. Already running tool downloads may finish in the cache.
 
 The first import retrieves [verified tools](dependencies.md#optional-link-tools) into `~/.airrestore/link-tools`. Windows downloads FFmpeg and, for YouTube, Deno. Allow about 300 MB of disk space for tools plus room for audio, temporary files and the model cache. Update yt-dlp checks PyPI for a stable version. Retry keeps the link in place. If access is private, restricted by region, paid, encrypted or requires sign-in, choose a different authorized file. No browser cookies or login prompts are used.
 

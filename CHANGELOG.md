@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.1
+
+- Keep the restored upper band in 320 kbps MP3 with full-band LAME encoding. Check the decoded result and offer WAV or FLAC when bandwidth is reduced.
+- Show playlist counts, missing items, tool sizes and elapsed engine startup time. Avoid sending an error response after a cancelled download.
+- Separate Windows installation folders, shortcuts and uninstall records by edition and version.
+
 ## 1.6.0
 
 - Windows progress card, parallel package delivery and streamed installation hashes.

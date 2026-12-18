@@ -1,17 +1,17 @@
 [Setup]
-AppId=AirRestore-WebSetup-{#Edition}
-AppName=AirRestore {#Edition}
-AppVersion=1.6.0
+AppId=AirRestore-WebSetup-{#Edition}-1.6.1
+AppName=AirRestore {#Edition} 1.6.1
+AppVersion=1.6.1
 VersionInfoProductName=AirRestore
-VersionInfoVersion=1.6.0.0
-VersionInfoProductVersion=1.6.0.0
+VersionInfoVersion=1.6.1.0
+VersionInfoProductVersion=1.6.1.0
 AppPublisher=AirRestore contributors
-DefaultDirName={localappdata}\Programs\AirRestore-WebSetup-{#Edition}
-DefaultGroupName=AirRestore
+DefaultDirName={localappdata}\Programs\AirRestore-WebSetup-{#Edition}-1.6.1
+DefaultGroupName=AirRestore {#Edition} 1.6.1
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
-UninstallDisplayName=AirRestore {#Edition}
+UninstallDisplayName=AirRestore {#Edition} 1.6.1
 OutputDir=..\dist
 OutputBaseFilename=AirRestore-{#Edition}-Setup
 Compression=none
@@ -29,8 +29,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"
 Source: "{tmp}\python-runtime\*"; DestDir: "{app}"; ExternalSize: 21665567; Flags: external recursesubdirs ignoreversion
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\AirRestore {#Edition}"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"
-Name: "{autodesktop}\AirRestore {#Edition}"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\AirRestore {#Edition} 1.6.1"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"
+Name: "{autodesktop}\AirRestore {#Edition} 1.6.1"; Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Tasks: desktopicon
 [Run]
 Filename: "{app}\pythonw.exe"; Parameters: "-B start.py"; WorkingDir: "{app}"; Description: "Open AirRestore"; Flags: nowait postinstall skipifsilent
 

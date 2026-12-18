@@ -31,6 +31,11 @@ class YoutubeDL:
     def __exit__(self, *a): pass
     def extract_info(self, url, download):
         assert not download
+        if url.endswith('deleted'):
+            return {'playlist_count':3,'entries':[None,{'title':'[Deleted video]','url':'https://example.org/x'},
+                                                 {'title':'ok','url':'https://example.org/y'}]}
+        if url.endswith('unreadable'):
+            raise ValueError("unsupported")
         if url.endswith('invalid'):
             return {'entries':[{'url':'file://localhost/invalid'}]}
         return {'entries':[{'url':'https://example.org/track','title':'track'}] *
@@ -39,7 +44,10 @@ class YoutubeDL:
             with patch.object(link_tools, "downloader", return_value=root):
                 items = links.playlist("https://example.org/playlist")
                 self.assertEqual(items, [{"link":"https://example.org/track","name":"track"}]*2)
-                for name in ("invalid", "large"):
+                summary = links.playlist("https://example.org/deleted", details=True)
+                self.assertEqual((summary["total"], len(summary["items"]), summary["unavailable"]), (3,1,2))
+                self.assertIsNone(links.playlist("https://example.org/playlist", details=True)["total"])
+                for name in ("invalid", "large", "unreadable"):
                     with self.assertRaises(links.LinkError):
                         links.playlist("https://example.org/" + name)
 

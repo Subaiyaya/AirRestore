@@ -112,7 +112,11 @@ GPU package differences include torch 2.6.0+cu124, SymPy 1.13.1 and no setuptool
 
 [safetensors 0.8.0](https://pypi.org/project/safetensors/0.8.0/) is Apache-2.0. Overtone base code and weights are now required by default. See NOTICE.md for the optional non-commercial Lew build.
 
-## Windows 1.6.0
+## MP3 encoding
+
+Use libmp3lame 3.100 with lowpass disabled, experimental Y disabled, 320 kbps CBR and explicit gapless metadata. Windows downloads the [conda-forge package](https://conda.anaconda.org/conda-forge/win-64/lame-3.100-hcfcfb64_1003.tar.bz2) on first MP3 use (~0.6 MB). The archive and DLL are SHA-256 pinned in mp3.py. The library and its LGPL notice are cached in the codecs directory. On Linux or macOS install libmp3lame separately. No third-party encoder is bundled.
+
+## Windows 1.6.1
 
 The installer contains no third-party runtime binaries. During setup the embedded CPython ZIP is fetched from python.org. At first launch the selected wheels are downloaded directly from files.pythonhosted.org and, for the GPU edition, download-r2.pytorch.org. Check windows/wheels.json (wheels.json after installation) for exact URLs, versions and SHA-256 values. The user's extracted wheels retain upstream license files, including libsndfile COPYING. The installer never republishes the download cache. GPU users should review the [CUDA 12.4.1 terms](https://docs.nvidia.com/cuda/archive/12.4.1/eula/index.html) and [cuDNN 9.1 terms](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.1.0/reference/eula.html). Choose CPU if you do not want those components. Local files work offline after first launch while bundled models and runtime files are intact. Link imports require additional network access.
 

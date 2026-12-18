@@ -74,6 +74,7 @@ def process(folder, source, params, public, cfg, factory, progress):
         return float(values[:, (hz >= 80) & (hz < 14000)].sum())
     baseline = power(x)
     meta["null_db"] = round(10 * np.log10(max(power(y-x)/baseline, 1e-16)), 1) if baseline else None
+    meta["band_loss"] = bool(stats.get("band_loss") and not stats.get("bypassed"))
     meta["output_sr"] = stats.get("output_sr", sr)
     meta.update(freq=f, before=before, after=after, dry=dry.stat().st_size,
                 size=result.stat().st_size, ext=result.suffix, done=True)
@@ -115,8 +116,14 @@ def handle(handler, public, cfg, factory, lock, *, remote=False, save_local=Fals
         return handler.send_error(429)
 
     def emit(data):
-        handler.wfile.write((json.dumps(data, default=float, allow_nan=False) + "\n").encode())
-        handler.wfile.flush()
+        try:
+            handler.wfile.write((json.dumps(data, default=float, allow_nan=False) + "\n").encode())
+            handler.wfile.flush()
+        except (ConnectionError, TimeoutError) as exc:
+            # A disconnected error response is already terminal. Progress must
+            # propagate through tool preparation without a second error write.
+            if "error" not in data:
+                raise links.ClientDisconnected() from exc
 
     try:
         handler.send_response(200)

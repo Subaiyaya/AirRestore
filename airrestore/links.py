@@ -20,6 +20,10 @@ ROOT = pipeline.HOME / "link-tools"
 OUTPUT = Path(os.environ.get("AIRRESTORE_OUTPUT", Path.home() / "Downloads" / "AirRestore"))
 
 
+class ClientDisconnected(ConnectionError):
+    """The local response stream closed, independent of upstream tool failures."""
+
+
 class LinkError(Exception):
     pass
 
@@ -134,6 +138,8 @@ def prepare(url, folder, emit):
                 package = pkg.result()
                 ffmpeg = jobs["ffmpeg"].result()
                 deno = jobs["deno"].result() if "deno" in jobs else ""
+    except ClientDisconnected:
+        raise
     except Exception as exc:
         raise LinkError("toolError") from exc
     retrieve(url, folder, package, deno, emit)
@@ -158,7 +164,7 @@ def save(destination, original, result):
         raise LinkError("saveError") from exc
 
 
-def playlist(url):
+def playlist(url, *, details=False):
     link_worker.validate(url)
     with tools.LOCK:
         pkg = tools.downloader(ROOT)
@@ -169,7 +175,8 @@ def playlist(url):
                               env=dict(os.environ, YTDLP_NO_PLUGINS="1"))
         if proc.returncode:
             raise LinkError(proc.stdout.decode("ascii", "ignore").strip()[:32])
-        return json.loads(proc.stdout)
+        result = json.loads(proc.stdout)
+        return result if details else result["items"]
 
 
 # Never accept a client-provided filesystem path or shell command.

@@ -127,15 +127,21 @@ async def run_batch(only=None):
                     url = item["url"]
                     u = urlsplit(url)
                     listing = not item.get("expanded") and ("list" in parse_qs(u.query) or
-                              re.search(r"/(playlist|sets|album|mylist|list)(/|$)", u.path))
+                              re.search(r"/(watch_videos|playlist|sets|album|mylist|list)(/|$)", u.path))
                     item["state"] = "讀取歌單" if listing else "下載中"
                     refresh()
                     if listing:
                         data = await call(["-c","import sys,json;from airrestore.links import playlist;"
-                                          "print(json.dumps(playlist(sys.stdin.read())))"], url)
+                                          "print(json.dumps(playlist(sys.stdin.read(),details=True)))"], url)
+                        listing_info = json.loads(data)
+                        tracks = listing_info["items"]
+                        total = listing_info["total"]
+                        with messages:
+                            print("讀取", len(tracks), "首", ("缺少 " + str(total-len(tracks)) + " 首") if total is not None else "可能略過不可用項目",
+                                  "已下架或無法使用", listing_info["unavailable"])
                         i = jobs.index(item)
                         jobs[i:i+1] = [dict(name="連結 · " + row["name"],url=row["link"],
-                                             expanded=True,state="等待中") for row in json.loads(data)]
+                                             expanded=True,state="等待中") for row in tracks]
                         only = None
                         refresh()
                         continue
@@ -151,6 +157,9 @@ async def run_batch(only=None):
                 await call(["-m","airrestore",str(item["path"]),str(result),"--format",selected])
                 item.update(state="完成", result=result)
             except Exception:
+                if item["state"] == "讀取歌單" and not halt:
+                    with messages:
+                        print("無法讀取整份歌單", item["name"])
                 item["state"] = "已取消" if halt else "失敗"
             refresh()
             if only:

@@ -305,7 +305,7 @@ class Handler(BaseHTTPRequestHandler):
                     if self.path == "/link/open":
                         links.open_saved(payload)
                         return self._send(200, {"ok": True})
-                    return self._send(200, {"items": links.playlist(payload)})
+                    return self._send(200, links.playlist(payload, details=True))
                 if self.path == "/link/folder":
                     with _dialog_lock:
                         return self._send(200, {"folder": links.choose_folder()})
