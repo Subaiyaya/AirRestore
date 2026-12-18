@@ -1,0 +1,83 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="AirRestore" width="320">
+  </picture>
+</p>
+<p align="center"><b>Rebuild missing highs in a backing track while preserving the mix below the cutoff.</b></p>
+<p align="center"><a href="README.zh-TW.md">繁體中文</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/yc0935019269cloud-create/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
+<p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
+<p align="center"><a href="docs/assets/demo-before-after.mp4">Video with sound</a> · <a href="docs/assets/demo_audio/SOURCES.md">Generate demo audio</a></p>
+<p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
+
+[8-second synthetic test](docs/assets/demo_audio/SOURCES.md) · 15.5–20 kHz power relative to the reference went from −87.1 to −3.7 dB. The 80 Hz–14 kHz error was −129.8 dB. One example cannot predict listening preference.
+
+## Try it
+
+[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/tag/v1.4.1)
+
+**Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both public installers are about 115 MiB and include Overtone and Apollo. These installers are unsigned.
+
+Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the console open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
+
+- **Browser trial** · [Spaces package](space/README.md) for short, shareable WAV clips. No public instance yet.
+- **Colab** · Download [AirRestore.ipynb](colab/AirRestore.ipynb), open [Colab](https://colab.research.google.com/), upload the notebook and choose Run all. Select one file you may upload to Google. GPU availability varies.
+- **Pinokio** · The included launcher provides Install and Start. See the [workflow guide](docs/workflow.md) for limitations.
+- **Local** · Use the commands below. No audio upload is needed. The first repair downloads 61.6 MB of verified Overtone weights unless bundled. Analysis and automatic bypass work without a model download.
+
+## How it works
+
+![Detection and high-band mixing](docs/assets/flow.png)
+
+AirRestore looks for a steep spectral drop. Overtone estimates a stereo signal at 48 kHz. AirRestore aligns it, subtracts the original on a shared 44.1 kHz grid and blends the filtered difference above the cutoff. It preserves the input sample count and rate on the native PCM path. A narrow transition, quantization and whole-track gain reduction for true peaks can change lower frequencies. This estimates plausible highs. It cannot recover the original master.
+
+## Interface
+
+![AirRestore desktop player and advanced controls](docs/assets/ui/desktop.png)
+
+The main player follows your browser language (English, Japanese or Traditional Chinese). Open Advanced to drag the crossover, change amount, brightness or softening, switch models, queue files and copy a CLI command. Apply changes to render again. [Mobile view](docs/assets/ui/mobile.png) · [Classic controls](docs/workflow.md)
+
+## Install
+
+Use Python 3.11 in a fresh environment from the root of this checkout. For NVIDIA acceleration, first choose the appropriate [PyTorch build](https://pytorch.org/get-started/locally/). WAV and FLAC work without FFmpeg. Install [FFmpeg](https://ffmpeg.org/download.html) on PATH for compressed inputs in the CLI.
+
+```sh
+python -m pip install .
+```
+
+## Command line
+
+```sh
+airrestore-web
+```
+
+```sh
+python tools/demo.py --input-only
+airrestore docs/assets/demo_audio/before.wav - --detect-only
+airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json-out stats.json
+```
+
+## For engineers
+
+- Output options are WAV24, float WAV and FLAC24. For DAW handoff, use float WAV at the original start position with automatic stretching off. Cache hits reuse inference when only mixing controls change.
+- Use `--model apollo` for an official Apollo comparison. The optional Lew Universal file is limited to non-commercial use and has unresolved provenance. It is excluded from source and pip. See [notices](NOTICE.md).
+- [Reproduce the demo](docs/assets/demo_audio/SOURCES.md) · [Metrics](docs/assets/demo_audio/metrics.json) · [Compare full model outputs](docs/assets/demo_audio/comparison.png) · [Tests](CONTRIBUTING.md)
+
+| Tool | Best fit |
+|---|---|
+| AirRestore | Verify a cutoff, preview the difference and keep the source timeline |
+| [Overtone](https://github.com/fakerybakery/overtone) or [Apollo](https://github.com/JusperLee/Apollo) | Use a full model output for codec restoration |
+| [AudioSR](https://github.com/haoheliu/versatile_audio_super_resolution) | General-purpose audio super-resolution to 48 kHz |
+| [RX Spectral Recovery](https://izotope.com/products/rx-advanced) | Restore lost frequencies in dialogue inside a broader repair suite |
+
+## FAQ
+
+**Should I process every track?** Prefer the original lossless instrumental. If no clear cutoff is found, auto mode skips processing. If cymbals sound brittle, lower Amount or keep the original. Results above 20 kHz can be weak.
+
+**Does pasting a YouTube link download the song?** The link opens the source for verification. Import a local file you have permission to use. The web app never extracts video audio from that URL.
+
+**Where does my audio go?** Desktop processing is local. The cache holds derived audio in the AirRestore home directory. Online trial and Colab processing send audio to their respective services. Read [privacy and cleanup](docs/workflow.md).
+
+## Credits & license
+
+Overtone base by [fakerybakery](https://github.com/fakerybakery/overtone), Apache-2.0. Apollo by Kai Li and Yi Luo, [Apollo: Band-sequence Modeling for High-Quality Music Restoration in Compressed Audio](https://github.com/JusperLee/Apollo), CC BY-SA 4.0. AirRestore originals use [MIT](LICENSE). See [component licenses](NOTICE.md), [dependencies](docs/dependencies.md) and [Code signing policy](docs/workflow.md#code-signing-policy).

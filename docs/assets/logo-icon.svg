@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>AirRestore</title><defs>
+    <clipPath id="tilea"><rect width="512" height="512" rx="112"/></clipPath>
+    <filter id="papera" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .16 0" result="g"/>
+      <feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+    </filter>
+    <filter id="lifta" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1E2433" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#tilea)">
+    <rect width="512" height="512" fill="#FFFFFF"/>
+    <path d="M-20.0,540.0 L0.0,325.0 L64.0,317.7 L128.0,330.3 L192.0,331.6 L256.0,311.3 L320.0,315.9 L384.0,325.9 L448.0,322.8 L512.0,325.0 L540.0,540.0 Z" fill="#3A6CB0" filter="url(#papera)"/>
+    <g transform="rotate(-2.2 256 150)"><path d="M-40.0,-60.0 L552.0,-60.0 L552.0,311.0 L512.0,311.0 L448.0,308.8 L384.0,311.9 L320.0,301.9 L256.0,297.3 L192.0,317.6 L128.0,316.3 L64.0,303.7 L0.0,311.0 L-40.0,311.0 Z" fill="#A8CBE4" filter="url(#papera)"/></g>
+  </g>
+  <g filter="url(#lifta)" transform="rotate(-3 262 286) translate(262 300) scale(1.16) translate(-262 -300)"><path d="M104,352 C70,352 62,312 92,298 C86,252 136,228 172,250 C188,192 270,182 296,232 C322,204 380,214 382,262 C424,260 448,298 430,332 C444,348 434,356 412,356 Z" fill="#FBFAF5" filter="url(#papera)"/></g></svg>

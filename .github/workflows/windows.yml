@@ -1,0 +1,81 @@
+name: Build Windows installers
+on:
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        type: boolean
+        description: Attach builds to a draft for the selected version tag
+        default: false
+      sign:
+        type: boolean
+        description: Request SignPath approval for eligible CPU builds
+        default: false
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [CPU, GPU]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_windows.py -v
+      - run: python windows/build.py ${{ matrix.edition }}
+      - uses: actions/upload-artifact@v7
+        if: inputs.sign && matrix.edition == 'CPU' && github.ref_type == 'tag'
+        id: unsigned
+        with:
+          name: unsigned-${{ matrix.edition }}
+          path: dist/AirRestore-CPU-Setup.exe
+          compression-level: 0
+      - if: inputs.sign && matrix.edition == 'CPU' && github.ref_type == 'tag'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Verify signature if requested and prepare GitHub assets
+        shell: pwsh
+        run: |
+          if ('${{ inputs.sign }}' -eq 'true' -and '${{ matrix.edition }}' -eq 'CPU') {
+            if ('${{ github.ref_type }}' -ne 'tag') { throw "Select a reviewed version tag" }
+            $file = Get-Item signed/AirRestore-CPU-Setup.exe
+            if ((Get-AuthenticodeSignature $file).Status -ne 'Valid') { throw "Signature verification failed" }
+            Copy-Item $file.FullName dist/ -Force
+          }
+          python windows/release.py
+      - uses: actions/upload-artifact@v7
+        if: inputs.draft_release && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-${{ matrix.edition }}
+          path: dist/assets/
+          compression-level: 0
+  draft:
+    needs: package
+    if: inputs.draft_release && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: assets
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "Review checksums, signing status and third-party notices before publishing."
+

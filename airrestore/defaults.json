@@ -1,0 +1,10 @@
+{
+  "model": {"sr": 44100, "win": 20, "feature_dim": 256, "layer": 6},
+  "device": "auto",
+  "fp16": false,
+  "chunk_seconds": 10.0,
+  "overlap_seconds": 2.0,
+  "ffmpeg": "ffmpeg",
+  "host": "127.0.0.1",
+  "port": 8765
+}

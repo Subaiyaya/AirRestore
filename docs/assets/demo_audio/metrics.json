@@ -1,0 +1,31 @@
+{
+  "sha256": "bddbe8fb925fbce7f14025acc6b1fee1a866a19a753e3f6aa68e6af3ffba0ad2",
+  "baseline_sha256": "99d9af7f1ff20e63c393035513a655392818d66b4d7fc23d658175c1f15e8d76",
+  "device": "NVIDIA GeForce RTX 2060",
+  "torch": "2.5.1+cu124",
+  "ai_s": 4.233,
+  "extra_render_s": 0.363,
+  "cutoff_hz": 14992.49267578125,
+  "crossover_hz": 15012.49267578125,
+  "gain_db": 0.0,
+  "before": {
+    "high_db_vs_reference": -87.14,
+    "low_error_db_vs_input": -160.0,
+    "lag_samples": 0
+  },
+  "apollo": {
+    "high_db_vs_reference": -12.01,
+    "low_error_db_vs_input": -25.01,
+    "lag_samples": 0
+  },
+  "overtone": {
+    "high_db_vs_reference": -14.31,
+    "low_error_db_vs_input": -29.14,
+    "lag_samples": 0
+  },
+  "after": {
+    "high_db_vs_reference": -3.7,
+    "low_error_db_vs_input": -129.8,
+    "lag_samples": 0
+  }
+}

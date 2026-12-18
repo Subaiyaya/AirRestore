@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirRestore 高頻修復</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--line:#2c3038;--fg:#e6e8ec;--dim:#9aa1ad;--acc:#4fb3ff;--acc2:#ffb347;--ok:#5fd38d;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Microsoft JhengHei UI","Segoe UI",sans-serif}
+header{padding:14px 22px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px}
+header h1{font-size:18px;margin:0} header span{color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,1.3fr);gap:16px;padding:16px 22px;max-width:1400px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 10px;color:#cfd6e0}
+label{color:var(--dim)}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.row>input[type=text]{flex:1}
+input[type=text],input[type=number],select{background:#111318;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:inherit}
+input[type=number]{width:80px}
+button{background:#2a3040;color:var(--fg);border:1px solid #3a4256;border-radius:5px;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)} button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1f5d8f;border-color:#2f7fc0} button.warn{background:#5a2a2a;border-color:#8a3a3a}
+.slider{display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;margin:8px 0}
+.slider output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-variant-numeric:tabular-nums}
+.kv b{font-weight:600}
+.note{color:var(--dim);font-size:12.5px}
+.msg{padding:8px 10px;border-radius:5px;margin:8px 0;display:none}
+.msg.err{display:block;background:#3a1d1d;border:1px solid #6b2b2b}
+.msg.info{display:block;background:#1d2a3a;border:1px solid #2b4b6b}
+.msg.ok{display:block;background:#1d3a28;border:1px solid #2b6b45}
+canvas{width:100%;height:260px;background:#101216;border-radius:6px;display:block}
+.ab button.on{background:var(--acc);color:#071320;border-color:var(--acc)}
+.bar{height:12px;background:#111318;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,#2f7fc0,#4fb3ff);transition:width .3s}
+table{border-collapse:collapse;width:100%;font-size:13px} td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.queue td:last-child{width:30px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:#2b6b45} .pill.bad{color:var(--bad);border-color:#6b2b2b}
+details summary{cursor:pointer;color:var(--dim)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<header><h1>AirRestore 高頻修復</h1><span>YouTube 伴奏高頻截斷與空氣感修復（Overtone＋只補截斷頻率以上）</span></header>
+<main>
+<div>
+  <section>
+    <h2>1. 檔案</h2>
+    <details><summary>Cover mix · 歌ってみた · 翻唱快速指南</summary>
+    <p>Select a track → 分析 (analyze) → 試聽 (preview) → 渲染導出 (export). Choose 本機 for local processing. Set WAV 32-bit float for DAW handoff.</p>
+    <p>伴奏を選択 → 分析 → 試聽で原音と比較 → 渲染導出で保存。本機なら音源をアップロードしません。DAW には WAV 32-bit float を推奨します。</p>
+    <p>先比較鈸聲與齒音，聽到沙聲就減少補回量。混音交件選 WAV 32-bit float，匯回原起點並關閉自動伸縮。</p></details>
+    <div class="row"><input type="text" id="inPath" placeholder="輸入音檔完整路徑（可直接貼上）"><button id="btnIn">選擇輸入</button></div>
+    <div class="row"><input type="text" id="outPath" placeholder="輸出路徑（空白＝與輸入同資料夾，檔名加 _AirRestore）"><button id="btnOut">選擇輸出</button></div>
+    <div class="row"><label>輸出格式</label>
+      <select id="fmt"><option value="wav24">WAV 24-bit（預設）</option><option value="wav32f">WAV 32-bit float（不會削波）</option><option value="flac24">FLAC 24-bit</option></select>
+      <button id="btnAnalyze" class="primary">分析</button>
+    </div>
+    <div id="fileMsg" class="msg"></div>
+  </section>
+
+  <section>
+    <h2>2. 參數</h2>
+    <div class="row"><label>分頻點</label>
+      <label><input type="radio" name="cmode" value="auto" checked> 自動（依偵測到的截斷）</label>
+      <label><input type="radio" name="cmode" value="manual"> 手動</label></div>
+    <div class="slider"><label>手動分頻點</label><input type="range" id="xo" min="8000" max="20000" step="100" value="15000" disabled><output id="xoV">15.0 kHz</output></div>
+    <div class="slider"><label>補回量 Amount</label><input type="range" id="amt" min="0" max="150" step="1" value="100"><output id="amtV">100%</output></div>
+    <div class="slider"><label>柔化 De-harsh</label><input type="range" id="dh" min="0" max="100" step="1" value="30"><output id="dhV">30%</output></div>
+    <div class="row"><label><input type="checkbox" id="air" checked> 自動補足高頻音量</label></div>
+    <p class="note">自動模式保留原音，只在截斷以上疊加修復訊號。自動補足使用整首固定的 EQ，一般上限 +13.5 dB，短缺的最頂帶最高 +19.5 dB。De-harsh 只柔化新增部分。若真峰值超標，輸出會整體降音量。</p>
+    <details><summary>進階</summary>
+      <div class="row"><label>本機塊長（秒）</label><input type="number" id="chunk" value="10" min="3" max="30" step="0.5">
+        <label>重疊（秒）</label><input type="number" id="ov" value="2" min="0.5" max="5" step="0.5"></div>
+      <p class="note">本機 GPU 會依剩餘顯存自動縮短塊長，避免溢出到共享記憶體變慢。</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>3. 運算位置</h2>
+    <div class="row"><label><input type="radio" name="backend" value="colab"> Colab（會上傳音檔與權重）</label>
+      <label><input type="radio" name="backend" value="local" checked> 本機 GPU / CPU</label></div>
+    <div id="backendInfo" class="note">讀取狀態中…</div>
+    <div class="row"><span id="cacheState" class="pill">尚未分析</span><button id="btnClearCache">清除這首的 AI 快取</button></div>
+    <p class="note">AI 結果與 Amount／De-harsh／分頻點／自動補足無關，算過一次就快取；之後調參數、試聽、導出都只跑幾秒的混合。</p>
+  </section>
+</div>
+
+<div>
+  <section>
+    <h2>分析結果</h2>
+    <div class="kv" id="anaKv"><span>截斷頻率</span><b id="kCut">—</b><span>實際分頻點</span><b id="kXo">—</b><span>高頻補足</span><b id="kAir">—</b><span>檔案</span><b id="kInfo">—</b></div>
+    <canvas id="spec" width="900" height="260"></canvas>
+    <div class="legend"><span><i style="background:#8a93a3"></i>原檔</span><span><i style="background:#ffb347"></i>處理後（試聽片段）</span><span><i style="background:#4fb3ff"></i>分頻點</span></div>
+  </section>
+
+  <section>
+    <h2>4. 試聽 20 秒</h2>
+    <div class="slider"><label>起點</label><input type="range" id="pStart" min="0" max="0" step="1" value="0"><output id="pStartV">0:00</output></div>
+    <div class="row"><button id="btnPreview" class="primary">試聽 20 秒</button><span id="pvInfo" class="note"></span></div>
+    <div class="row ab"><button data-k="dry">原檔</button><button data-k="out">處理後</button><button data-k="res">只聽補回的高頻</button><button id="btnStop">停止</button></div>
+    <p class="note">切換時保持同一個播放位置，方便 A/B 比較。沒有 AI 快取時，只對這 20 秒在本機算 AI。</p>
+    <audio id="aDry" preload="auto" loop></audio><audio id="aOut" preload="auto" loop></audio><audio id="aRes" preload="auto" loop></audio>
+  </section>
+
+  <section>
+    <h2>5. 渲染導出（可排隊多首）</h2>
+    <table class="queue"><thead><tr><th>輸入</th><th>輸出</th><th></th></tr></thead><tbody id="qBody"></tbody></table>
+    <div class="row"><button id="btnAddQ">加入佇列（目前檔案）</button><button id="btnRender" class="primary">渲染導出</button><button id="btnCancel" class="warn" disabled>取消</button></div>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="row note"><span id="stage">—</span><span id="eta"></span></div>
+    <div id="renderMsg" class="msg"></div>
+    <div class="row"><button id="btnUseLocal" style="display:none">改用本機 GPU 重新執行</button></div>
+    <div id="results"></div>
+  </section>
+</div>
+</main>
+<script>
+const esc = v => {const t=document.createElement('span'); t.textContent=String(v); return t.innerHTML;};
+const $ = s => document.querySelector(s);
+const api = async (url, body) => {
+  const r = await fetch(url, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  // A completed job can have an error field on a successful HTTP response.
+  if (!r.ok || (j.error && j.state !== 'error')) {
+    const err = new Error(j.error || r.statusText);
+    err.status = r.status;
+    throw err;
+  }
+  return j;
+};
+const fmtT = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const kHz = f => (f/1000).toFixed(2) + ' kHz';
+function msg(el, cls, text){ el.className = 'msg ' + cls; el.textContent = text; }
+let ana = null, pvSpec = null, queue = [], job = null, lastRender = null;
+
+function params(){
+  return { amount: +$('#amt').value/100, deharsh: +$('#dh').value/100,
+    cutoff_mode: document.querySelector('input[name=cmode]:checked').value,
+    crossover_hz: +$('#xo').value, airmatch: $('#air').checked, chunk_s: +$('#chunk').value, overlap_s: +$('#ov').value, format: $('#fmt').value };
+}
+const backend = () => document.querySelector('input[name=backend]:checked').value;
+
+$('#amt').oninput = () => $('#amtV').textContent = $('#amt').value + '%';
+$('#dh').oninput = () => $('#dhV').textContent = $('#dh').value + '%';
+$('#xo').oninput = () => { $('#xoV').textContent = (+$('#xo').value/1000).toFixed(1) + ' kHz'; updateXo(); draw(); };
+document.querySelectorAll('input[name=cmode]').forEach(r => r.onchange = () => { $('#xo').disabled = params().cutoff_mode !== 'manual'; updateXo(); draw(); });
+$('#pStart').oninput = () => $('#pStartV').textContent = fmtT(+$('#pStart').value);
+
+function usedXo(){
+  const p = params();
+  if (p.cutoff_mode === 'manual') return p.crossover_hz;
+  return ana && ana.detected ? ana.crossover_auto_hz : 20000;
+}
+function updateXo(){
+  if (!ana) return;
+  const p = params();
+  $('#kXo').textContent = (ana.detected || p.cutoff_mode === 'manual' ? kHz(usedXo()) : '') + (p.cutoff_mode === 'manual' ? '（手動）' : (ana.detected ? '（自動＝截斷 + 20 Hz）' : '（未偵測到截斷，保留原音）'));
+  showAir(lastAir);
+}
+let lastAir = null;
+const airText = a => a ? `${a.text}（原曲走勢 ${a.slope_db_oct.toFixed(1)} dB/oct）` : '';
+function showAir(a){
+  lastAir = a === undefined ? lastAir : a;
+  let t;
+  if (!ana || !ana.detected) t = '不套用（未偵測到截斷）';
+  else if (!$('#air').checked) t = '關閉';
+  else if (lastAir) t = airText(lastAir);
+  else t = '試聽或導出後顯示（需要 AI 結果）';
+  $('#kAir').textContent = t;
+}
+$('#air').onchange = () => showAir();
+
+$('#btnIn').onclick = async () => {
+  try { const r = await api('/api/browse', {kind:'input', initial: $('#inPath').value}); if (r.path){ $('#inPath').value = r.path; analyze(); } }
+  catch(e){ msg($('#fileMsg'),'err', e.message); }
+};
+$('#btnOut').onclick = async () => {
+  try { const r = await api('/api/browse', {kind:'output', initial: $('#outPath').value || (ana && ana.default_output), format: $('#fmt').value}); if (r.path) $('#outPath').value = r.path; }
+  catch(e){ msg($('#fileMsg'),'err', e.message); }
+};
+$('#btnAnalyze').onclick = () => analyze();
+
+async function analyze(){
+  const p = $('#inPath').value.trim().replace(/^"|"$/g,''); if (!p) return msg($('#fileMsg'),'err','請先選擇或貼上輸入檔路徑');
+  $('#inPath').value = p;
+  msg($('#fileMsg'),'info','分析中…'); $('#btnAnalyze').disabled = true;
+  try {
+    ana = await api('/api/analyze', {path: p}); pvSpec = null; lastAir = ana.airmatch || null;
+    if (!$('#outPath').value) $('#outPath').placeholder = '空白＝' + ana.default_output;
+    $('#kCut').textContent = ana.detected ? `${kHz(ana.cutoff_hz)}（可信度 ${(ana.confidence*100).toFixed(0)}%）` : '未偵測到截斷';
+    $('#kInfo').textContent = `${ana.sr} Hz・${ana.channels} 聲道・${fmtT(ana.duration_s)}・峰值 ${ana.peak_dbfs.toFixed(1)} dBFS`;
+    updateXo(); setCache(ana.cached);
+    $('#pStart').max = Math.max(0, Math.floor(ana.duration_s - 20)); $('#pStart').value = Math.min(+$('#pStart').max, 30); $('#pStart').oninput();
+    if (ana.detected) msg($('#fileMsg'),'ok', `偵測到截斷 ${kHz(ana.cutoff_hz)}，可以試聽或直接渲染。`);
+    else msg($('#fileMsg'),'info','這個檔沒有偵測到高頻截斷（看起來是全頻段），通常不需要處理。');
+    draw();
+  } catch(e){ msg($('#fileMsg'),'err', e.message); }
+  $('#btnAnalyze').disabled = false;
+}
+function setCache(c){ const el = $('#cacheState'); el.textContent = c ? 'AI 結果已快取' : '尚無 AI 快取'; el.className = 'pill ' + (c ? 'ok' : ''); }
+$('#btnClearCache').onclick = async () => {
+  if (!ana) return; try { await api('/api/cache/clear', {path: ana.path}); setCache(false); } catch(e){ msg($('#fileMsg'),'err', e.message); }
+};
+
+function draw(){
+  const cv = $('#spec'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0,0,W,H); if (!ana) return;
+  const sr = ana.sr, fmin = 1000, fmax = sr/2, dbMax = 0, dbMin = -120;
+  const X = f => 40 + (W-50) * Math.log(f/fmin)/Math.log(fmax/fmin);
+  const Y = d => 10 + (H-35) * (dbMax - Math.max(dbMin, Math.min(dbMax, d)))/(dbMax-dbMin);
+  g.strokeStyle = '#262a32'; g.fillStyle = '#7d8592'; g.font = '11px sans-serif'; g.lineWidth = 1;
+  [1000,2000,5000,10000,15000,20000].filter(f=>f<fmax).forEach(f=>{ g.beginPath(); g.moveTo(X(f),10); g.lineTo(X(f),H-25); g.stroke(); g.fillText((f/1000)+'k', X(f)-8, H-10); });
+  for (let d=0; d>=dbMin; d-=20){ g.beginPath(); g.moveTo(40,Y(d)); g.lineTo(W-10,Y(d)); g.stroke(); g.fillText(d, 5, Y(d)+4); }
+  const line = (fs, ds, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); fs.forEach((f,i)=>{ const x=X(f), y=Y(ds[i]); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); };
+  if (pvSpec){ line(pvSpec.freqs, pvSpec.dry, '#8a93a3', 1.5); line(pvSpec.freqs, pvSpec.out, '#ffb347', 1.5); }
+  else line(ana.spectrum.freqs, ana.spectrum.dry, '#8a93a3', 1.5);
+  const xo = usedXo(); g.strokeStyle = '#4fb3ff'; g.setLineDash([5,4]); g.beginPath(); g.moveTo(X(xo),10); g.lineTo(X(xo),H-25); g.stroke(); g.setLineDash([]);
+  if (ana.detected){ g.fillStyle = '#ff6b6b'; const lx = X(ana.cutoff_hz); g.textAlign = lx > W - 80 ? 'right' : 'left'; g.fillText('截斷 ' + (ana.cutoff_hz/1000).toFixed(1)+'k', lx + (lx > W - 80 ? -4 : 4), 24); g.textAlign = 'left'; }
+}
+
+// preview / A-B
+const auds = {dry: $('#aDry'), out: $('#aOut'), res: $('#aRes')}; let playing = null;
+$('#btnPreview').onclick = async () => {
+  if (!ana) return msg($('#fileMsg'),'err','請先分析');
+  $('#btnPreview').disabled = true; $('#pvInfo').textContent = ana.cached ? '用快取混合中…' : '沒有快取：只對這 20 秒算 AI（本機）…';
+  try {
+    stopAll();
+    const r = await api('/api/preview', {path: ana.path, start: +$('#pStart').value, params: params()});
+    for (const k in auds){ auds[k].src = r.urls[k]; auds[k].load(); }
+    pvSpec = r.spectrum; if (r.airmatch) showAir(r.airmatch); else showAir(); draw();
+    $('#pvInfo').textContent = `${fmtT(r.start_s)} 起・分頻點 ${r.crossover_note === '保留原音' ? '保留原音' : kHz(r.crossover_hz)}・峰值 ${r.peak_dbfs.toFixed(1)} dBFS` + (r.peak_dbfs > 0 ? '（超過 0 dBFS，導出 24-bit 將自動降增益）' : '') + (r.cached ? '・用 AI 快取' : '');
+    play('out');
+  } catch(e){ $('#pvInfo').textContent = '試聽失敗：' + e.message; }
+  $('#btnPreview').disabled = false;
+};
+function stopAll(){ for (const k in auds) auds[k].pause(); playing = null; document.querySelectorAll('.ab button[data-k]').forEach(b=>b.classList.remove('on')); }
+function play(k){
+  const t = playing ? auds[playing].currentTime : 0;
+  for (const j in auds) if (j !== k) auds[j].pause();
+  auds[k].currentTime = t; auds[k].play().catch(()=>{}); playing = k;
+  document.querySelectorAll('.ab button[data-k]').forEach(b=>b.classList.toggle('on', b.dataset.k === k));
+}
+document.querySelectorAll('.ab button[data-k]').forEach(b => b.onclick = () => { if (auds[b.dataset.k].src) play(b.dataset.k); });
+$('#btnStop').onclick = stopAll;
+
+// queue / render
+function drawQueue(){
+  $('#qBody').innerHTML = '';
+  queue.forEach((q,i)=>{ const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(q.in.split(/[\\/]/).pop())}</td><td>${q.out ? esc(q.out.split(/[\\/]/).pop()) : '（自動）'}</td><td><button data-i="${i}">✕</button></td>`;
+    tr.querySelector('button').onclick = () => { queue.splice(i,1); drawQueue(); }; $('#qBody').appendChild(tr); });
+}
+$('#btnAddQ').onclick = () => {
+  const p = $('#inPath').value.trim(); if (!p) return;
+  queue.push({in: p, out: $('#outPath').value.trim() || ''}); $('#outPath').value = ''; drawQueue();
+};
+async function startRender(be){
+  let items = queue.length ? queue.slice() : [];
+  if (!items.length){ const p = $('#inPath').value.trim(); if (!p) return msg($('#renderMsg'),'err','請先選擇輸入檔'); items = [{in: p, out: $('#outPath').value.trim()}]; }
+  $('#btnRender').disabled = true;
+  lastRender = {items}; $('#btnUseLocal').style.display = 'none'; $('#results').innerHTML = '';
+  try {
+    job = await api('/api/render', {items, params: params(), backend: be});
+    msg($('#renderMsg'),'info', be === 'colab' ? 'Colab 處理中（開機與上傳模型約需數分鐘）…' : '本機處理中…');
+    $('#btnRender').disabled = true; $('#btnCancel').disabled = false; poll();
+  } catch(e){ renderFailed(e.message); }
+}
+$('#btnRender').onclick = () => startRender(backend());
+$('#btnUseLocal').onclick = () => { document.querySelector('input[name=backend][value=local]').checked = true; startRender('local'); };
+function renderFailed(reason){
+  $('#btnRender').disabled = false;
+  $('#btnCancel').disabled = true;
+  $('#stage').textContent = '已停止追蹤';
+  $('#eta').textContent = '';
+  msg($('#renderMsg'),'err', '失敗：' + reason + '。請檢查輸出位置，再按「渲染導出」重試。');
+}
+$('#btnCancel').onclick = async () => {
+  if (!job) return;
+  $('#btnCancel').disabled = true;
+  $('#stage').textContent = '取消中…';
+  try { await api('/api/job/' + job.id + '/cancel', {}); }
+  catch(e) {
+    if (job && job.state === 'running') {
+      $('#btnCancel').disabled = false;
+      msg($('#renderMsg'),'err','取消失敗：' + e.message);
+    }
+  }
+};
+async function poll(attempt=0){
+  if (!job) return;
+  try {
+    job = await api('/api/job/' + job.id);
+  } catch(e){
+    if (attempt < 3 && (!e.status || e.status >= 500)) {
+      msg($('#renderMsg'),'info','暫時無法讀取進度，正在重試…');
+      return setTimeout(()=>poll(attempt+1), 1500);
+    }
+    renderFailed('無法讀取工作狀態，請先確認原工作是否仍在執行。' + e.message);
+    return;
+  }
+  if (attempt && job.state === 'running') msg($('#renderMsg'),'info','已恢復連線，處理中…');
+  $('#bar').style.width = (job.frac*100).toFixed(1) + '%';
+  $('#stage').textContent = `${job.stage}（${(job.stage_frac*100).toFixed(0)}%）・已用 ${fmtT(job.elapsed_s)}`;
+  $('#eta').textContent = job.eta_s != null ? `・此階段剩約 ${fmtT(job.eta_s)}` : '';
+  if (job.state === 'running') return setTimeout(poll, 1000);
+  $('#btnRender').disabled = false; $('#btnCancel').disabled = true;
+  if (job.state === 'done'){ msg($('#renderMsg'),'ok','完成！'); showResults(job.results); if (ana) setCache(true); }
+  else if (job.state === 'cancelled') msg($('#renderMsg'),'info','已取消（Colab 執行階段已關閉）。');
+  else { renderFailed(job.error || '工作狀態異常'); if (job.colab_failed) $('#btnUseLocal').style.display = ''; }
+}
+function showResults(rs){
+  $('#results').innerHTML = rs.map(s => `<table><tr><th colspan=2>${esc(s.output)}</th></tr>
+   <tr><td>運算</td><td>${s.cached ? 'AI 快取（只跑混合）' : (s.backend === 'colab' ? 'Colab ' + (s.device || '') : '本機 ' + s.device)}</td></tr>
+   <tr><td>截斷／分頻點</td><td>${s.cutoff_hz ? kHz(s.cutoff_hz) : '未偵測'}／${s.bypassed ? "保留原音" : kHz(s.crossover_hz)}</td></tr>
+   <tr><td>高頻補足</td><td>${s.airmatch ? airText(s.airmatch) : (s.detected ? '關閉' : '不套用（未偵測到截斷）')}</td></tr>
+   <tr><td>實測延遲</td><td>${s.delay_samples} samples（已補償）</td></tr>
+   <tr><td>長度</td><td>輸入 ${s.input_samples}・輸出 ${s.output_samples} samples</td></tr>
+   <tr><td>峰值</td><td>${s.peak_dbfs.toFixed(2)} dBFS · ${s.true_peak_dbtp.toFixed(2)} dBTP · ${s.gain_db.toFixed(2)} dB ${s.clipped ? '<span class="pill bad">超過 0 dBFS 已削波，建議改 32-bit float 或降 Amount</span>' : ''}</td></tr>
+   <tr><td>耗時</td><td>${s.total_seconds.toFixed(1)} 秒（AI ${(+s.ai_seconds||0).toFixed(1)}・混合 ${s.mix_seconds.toFixed(1)}）・即時倍率 ${s.realtime_x}×</td></tr></table>`).join('<br>');
+}
+
+let backendTouched=false;
+document.querySelectorAll('[name=backend]').forEach(el=>el.onchange=()=>{backendTouched=true;});
+api('/api/status').then(s => {
+  const c = s.colab || {};
+  if(s.legacy && !backendTouched) document.querySelector('[value=colab]').checked = true;
+  $('#backendInfo').innerHTML = `Colab：${c.ok ? '<span class="pill ok">已登入</span> ' : '<span class="pill bad">未就緒</span> '}${esc(c.detail || '')}<br>本機：${esc(s.gpu || 'CPU')}` + (s.model_exists ? '' : '<br><span class="pill bad">首次推論會下載Overtone（61.6 MB），自訂權重請先確認檔案</span>');
+}).catch(e => $('#backendInfo').textContent = '狀態讀取失敗：' + e.message);
+draw();
+</script>
+</body>
+</html>
