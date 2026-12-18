@@ -8,7 +8,10 @@
 <p align="center"><a href="README.zh-TW.md">繁體中文</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/yc0935019269cloud-create/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4">Video with sound</a> · <a href="docs/assets/demo_audio/SOURCES.md">Generate demo audio</a></p>
-<p align="center"><a href="https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4"><img src="docs/assets/demo-v1.4.1.jpg" alt="Download the v1.4.1 CPU walkthrough (84 s · MP4 · Traditional Chinese)" width="480"><br>Download the v1.4.1 CPU walkthrough (84 s · MP4 · Traditional Chinese)</a></p>
+
+https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
+
+<p align="center"><a href="https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">Download the v1.4.1 CPU walkthrough (84 s · MP4 · Traditional Chinese)</a></p>
 <p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
 
 [8-second synthetic test](docs/assets/demo_audio/SOURCES.md) · 15.5–20 kHz power relative to the reference went from −87.1 to −3.7 dB. The 80 Hz–14 kHz error was −129.8 dB. One example cannot predict listening preference.
