@@ -71,6 +71,8 @@ def integration(version, edition):
     import subprocess
     run = subprocess.check_call
     pins = {
+        "1.6.2-CPU": "5d51d6f5ac1be4a261504f58e82a2acc1db3be71b5478837c1efcfb450139129",
+        "1.6.2-GPU": "d4445f12ec0d76caf26d55cde08ccddab6075a1d0fdb6ce35dfd6a9f557b66e6",
         "1.6.1-CPU": "b7a84533a1824fe53789294d5cfae12d1309ae42470b1d91a141c2f8942058a7",
         "1.6.1-GPU": "120d0c7c71631f37c33b82751d2e08b836e895451aeffa062e542115d4c8311a",
         "1.5.0-CPU": "bd93797f53bf9d37088ead3b0d86d3282f9d7f40b98de73fb073e39658fc3b4f",
@@ -80,7 +82,7 @@ def integration(version, edition):
     url = f"https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v{version}/{name}"
     old = Path(os.environ["RUNNER_TEMP"]) / "legacy"
     local = Path(os.environ["LOCALAPPDATA"])
-    new = local / "Programs" / f"AirRestore-WebSetup-{edition}-1.6.2"
+    new = local / "Programs" / f"AirRestore-WebSetup-{edition}-1.6.3"
     shared = local / "AirRestore"
     assert not any(d.exists() for d in (old, shared, new))
     run(["curl.exe", "-fLsS", "--retry", "3", url, "-o", "old.exe"])

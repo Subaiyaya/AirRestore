@@ -75,6 +75,7 @@ const path = require('node:path');
     await page.click('[data-action=retry]');
     await page.waitForSelector('#done:not([hidden])');
     assert.match(await page.textContent('#saved'),/AirRestore-test/);
+    assert.match(await page.textContent('#saved'),/^原音與輸出已存到 /);
     assert.ok(await page.isVisible('#play'));
     assert.ok(await page.isVisible('#save'));
     await page.click('#play');

@@ -176,6 +176,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <section class="card desktop" hidden id="queuePanel">
 <div class="qhead"><b data-t="lineup"></b><span id="queueCount"></span><button class="link" id="more" data-t="more"></button></div>
 <div id="songs" aria-live="polite"></div>
+<div class="fmts" data-t="historyHint"></div>
 <div class="qfoot"><button class="btn primary" id="begin" data-m="start"></button><button class="btn ghost" id="pause"></button><button class="link" id="clear" data-t="clear"></button></div>
 </section>
 <section class="card" id="busy" hidden role="status">
@@ -244,6 +245,8 @@ link:["貼上 YouTube、SoundCloud 等公開網址", "YouTube、SoundCloud な�
 rights:["只下載你有權使用的內容，並遵守各平台服務條款。歌單上限 500 首。", "権利のある音源のみを保存し、各サービスの規約を守ってください。最大500曲。", "Only download content you have rights to use and follow each platform’s terms. Up to 500 tracks per playlist."],
 folder:["選擇儲存資料夾", "保存先を選択", "Choose folder"],
 update:["更新 yt-dlp", "yt-dlp を更新", "Update yt-dlp"],
+savedLocal:['輸出已存到','出力の保存先','Output saved to'],
+historyHint:['保留網站資料，使用相同的網址和瀏覽器設定檔，就能回看已完成的曲目。','サイトデータを残して同じ URL とブラウザープロファイルで開くと、完成した曲を再生できます。','Keep site data and use the same URL and browser profile to replay finished tracks.'],
 saved:["原音與輸出已存到", "元音源と出力の保存先", "Source and output saved to"],
 tools:["準備工具", "ツールを準備中", "Preparing tools"],
 download:["下載中", "ダウンロード中", "Downloading"],
@@ -486,7 +489,7 @@ function params(){return {amount:+$('amount').value/100,deharsh:+$('soft').value
 function diagnose(){
  const skip=meta.bypassed&&!meta.manual;
  for(const el of document.querySelectorAll('.player,.ab,#save'))el.hidden=skip&&!meta.saved&&meta.ext!=='.mp3';
- $('saved').hidden=!meta.saved;$('saved').textContent=meta.saved?t('saved')+' '+meta.saved:'';
+ $('saved').hidden=!meta.saved;$('saved').textContent=meta.saved?t(viewing?.remote?'saved':'savedLocal')+' '+meta.saved:'';
  $('lossless').hidden=!meta.band_loss;
  $('diagnosis').textContent=meta.band_loss?t('bandLoss'):(meta.lew?t('nc')+' · ':'')+(skip?t(meta.ext==='.mp3'?'skipMP3':'skip'):meta.manual||!meta.cutoff_hz?t('manual'):(meta.cutoff_hz/1000).toFixed(1)+t('ok'));
  const w=I18N[lang];

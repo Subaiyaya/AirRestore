@@ -39,6 +39,13 @@ const fs=require('node:fs');
   await page.waitForFunction(()=>queue[1]?.state==='complete'&&active===queue[2],null,{timeout:180000});
   await select(0);await page.click('#expand');
   const a=await fingerprint();
+  for(const [lang,label,hint] of [['zh','輸出已存到','瀏覽器設定檔'],['ja','出力の保存先','ブラウザープロファイル'],['en','Output saved to','browser profile']]){
+   await page.selectOption('#lang',lang);
+   assert.ok((await page.textContent('#saved')).startsWith(label+' '));
+   assert.ok((await page.textContent('[data-t=historyHint]')).includes(hint));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await page.selectOption('#lang','zh');
   assert.equal(a.name,'夕暮れ🌅.wav');
   assert.equal(a.spectra.length,2);
   assert.notDeepEqual(a.samples[0],a.samples[1]);

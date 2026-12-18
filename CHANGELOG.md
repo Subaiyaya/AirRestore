@@ -1,5 +1,10 @@
 # Changes
 
+## 1.6.3
+
+- Replay each finished queue item while other tracks run. Desktop previews persist in the same browser profile at the same URL until cleared.
+- Desktop and Colab use video titles or local filenames, with duplicate numbering and an optional _AirRestore suffix. Colab includes per-track comparison and named ZIP entries.
+
 ## 1.6.1
 
 - Keep the restored upper band in 320 kbps MP3 with full-band LAME encoding. Check the decoded result and offer WAV or FLAC when bandwidth is reduced.

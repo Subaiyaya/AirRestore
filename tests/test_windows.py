@@ -171,10 +171,10 @@ class SharedDesktop(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             local = Path(tmp)
             programs = local / "Programs"
-            current = programs / "AirRestore-WebSetup-CPU-1.6.2"
+            current = programs / "AirRestore-WebSetup-CPU-1.6.3"
             current.mkdir(parents=True)
             for name in ("AirRestore-WebSetup-GPU", "AirRestore-WebSetup-CPU-1.5.1",
-                         "AirRestore-WebSetup-GPU-1.6.1"):
+                         "AirRestore-WebSetup-GPU-1.6.1", "AirRestore-WebSetup-CPU-1.6.2"):
                 legacy = programs / name
                 legacy.mkdir()
                 self.assertIn(legacy, list(b.installations(current, local)))

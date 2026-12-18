@@ -2,7 +2,7 @@ name: Windows upgrade
 on:
   workflow_dispatch:
   push:
-    branches: [verify/windows-upgrade-162]
+    branches: [verify/windows-upgrade-163]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         edition: [CPU, GPU]
-        previous: ['1.6.1', '1.5.0']
+        previous: ['1.6.2', '1.6.1', '1.5.0']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           AIRRESTORE_RUNNER: ${{ runner.environment }}
           PYTHONUTF8: '1'
       - uses: actions/upload-artifact@v4
-        if: matrix.previous == '1.6.1'
+        if: matrix.previous == '1.6.2'
         with:
           name: verified-${{ matrix.edition }}
           path: dist/AirRestore-*
