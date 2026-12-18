@@ -8,6 +8,7 @@
 <p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/yc0935019269cloud-create/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4">有聲影片</a> · <a href="docs/assets/demo_audio/SOURCES.md">重建示範音檔</a></p>
+<p align="center"><a href="https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4"><img src="docs/assets/demo-v1.4.1.jpg" alt="下載 v1.4.1 CPU 版操作示範（84 秒 · MP4）" width="480"><br>下載 v1.4.1 CPU 版操作示範（84 秒 · MP4）</a></p>
 <p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
 
 [8 秒自製伴奏](docs/assets/demo_audio/SOURCES.md) 的 15.5–20 kHz 能量相對合成原音由 −87.1 提升至 −3.7 dB，80 Hz–14 kHz 誤差 −129.8 dB。單一範例無法代表所有曲風的聽感。
