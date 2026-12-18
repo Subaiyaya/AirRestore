@@ -190,18 +190,59 @@ def installations(root, local):
 
 @contextmanager
 def serialized(shared, report):
-    import msvcrt
-    shared.mkdir(parents=True, exist_ok=True)
-    with (shared / "setup.lock").open("a+b") as lock:
-        lock.seek(0)
+    # A kernel mutex survives while any waiter holds a handle. Unlike an
+    # on-disk lock it cannot leave a file behind or be unlinked under waiters.
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateMutexW
+    create.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    create.restype = wintypes.HANDLE
+    wait = kernel.WaitForSingleObject
+    wait.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    wait.restype = wintypes.DWORD
+    kernel.ReleaseMutex.argtypes = kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    key = hashlib.sha256(os.path.normcase(str(shared.resolve())).encode()).hexdigest()
+    handle = create(None, False, "Global\\AirRestore-" + key)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
         while True:
-            try:
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            result = wait(handle, 1000)
+            if result in (0, 128):  # acquired or previous owner terminated
                 break
-            except PermissionError:
-                report("等待另一個 AirRestore 完成安裝")
-                time.sleep(1)
-        yield  # Closing the file also releases the lock on abnormal exit.
+            if result != 258:
+                raise ctypes.WinError(ctypes.get_last_error())
+            report("等待另一個 AirRestore 完成安裝")
+        try:
+            yield
+        finally:
+            kernel.ReleaseMutex(handle)
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def purge_shared(local):
+    shared = local.resolve() / "AirRestore" / "shared"
+    with serialized(shared, print):
+        if not shared.exists():
+            return
+        if shared.resolve() != shared:
+            raise ValueError("Unexpected shared path")
+        for name in ("models", "AirRestoreRuntime"):
+            folder = shared / name
+            if folder.exists():
+                if folder.resolve() != folder:
+                    raise ValueError("Unexpected shared folder")
+                shutil.rmtree(folder)
+        # Pre-release builds left a zero-byte lock. Windows refuses deletion
+        # while an old process still holds it. Preserve unrelated files.
+        lock = shared / "setup.lock"
+        if lock.is_file() and not lock.is_symlink() and lock.stat().st_size == 0:
+            lock.unlink()
+        for folder in (shared, shared.parent):
+            if not any(folder.iterdir()):
+                folder.rmdir()
 
 
 def models(folder, sources, report):
@@ -358,15 +399,6 @@ def provision(root, edition, report=print, *, sources=()):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--purge-shared"]:
-        local = Path(os.environ["LOCALAPPDATA"]).resolve()
-        shared = local / "AirRestore" / "shared"
-        if shared.exists():
-            if shared.resolve() != shared:
-                raise ValueError("Unexpected shared path")
-            with serialized(shared, print):
-                for name in ("models", "AirRestoreRuntime"):
-                    folder = shared / name
-                    if folder.exists() and folder.resolve() == folder:
-                        shutil.rmtree(folder)
+        purge_shared(Path(os.environ["LOCALAPPDATA"]))
     else:
         print("Use start.py to launch AirRestore.")

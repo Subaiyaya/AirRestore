@@ -22,6 +22,8 @@ https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
 **Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both editions share Overtone and Apollo (128 MB). First launch reuses verified models and compatible runtimes from earlier installations. Uninstall preserves them by default. Opting into removal affects both editions. These installers are unsigned.
 
+A fresh GPU runtime needs about 2.59 GB plus 128 MB for missing models. CPU and GPU reuse verified small wheels and models, but need distinct Torch builds. Retries can increase traffic. Keep your older installation until first launch completes and allow about 5 GB extra for the GPU copy.
+
 Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the progress window open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, press Start, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
 
 - **Browser trial** · [Spaces package](space/README.md) for short, shareable WAV clips. No public instance yet.

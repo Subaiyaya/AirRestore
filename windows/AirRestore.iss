@@ -22,7 +22,7 @@ DisableDirPage=no
 DisableWelcomePage=no
 CloseApplications=no
 [Messages]
-WelcomeLabel2=Setup downloads verified Python from python.org. On first launch AirRestore retrieves missing verified models from Hugging Face and Python wheels from PyPI and (GPU only) PyTorch. Allow 325 MB for CPU or 2.8 GB for GPU, plus disk space. No recordings are uploaded.
+WelcomeLabel2=Setup downloads verified Python from python.org. On first launch AirRestore retrieves missing verified models from Hugging Face and Python wheels from PyPI and (GPU only) PyTorch. Allow 325 MB for CPU or 2.8 GB for GPU, plus disk space. Keep the old version through first launch. Allow 5 GB extra for GPU migration. No recordings are uploaded.
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 [Files]

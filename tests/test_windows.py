@@ -178,3 +178,22 @@ class SharedDesktop(unittest.TestCase):
                 legacy = programs / name
                 legacy.mkdir()
                 self.assertIn(legacy, list(b.installations(current, local)))
+
+    @unittest.skipUnless(__import__("os").name == "nt", "Windows kernel mutex")
+    def test_windows_purge_no_residue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp)
+            root = local / "AirRestore"
+            shared = root / "shared"
+            for name in ("models", "AirRestoreRuntime"):
+                (shared / name).mkdir(parents=True)
+                (shared / name / "data").touch()
+            (shared / "setup.lock").touch()
+            b.purge_shared(local)
+            self.assertFalse(root.exists())
+            b.purge_shared(local)
+            self.assertFalse(root.exists())
+            shared.mkdir(parents=True)
+            (shared / "keep").touch()
+            b.purge_shared(local)
+            self.assertEqual(list(shared.iterdir()), [shared / "keep"])
