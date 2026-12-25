@@ -5,20 +5,20 @@
   </picture>
 </p>
 <p align="center"><b>把串流伴奏被切掉的高頻補回來，盡量保留原本的混音。</b></p>
-<p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/yc0935019269cloud-create/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
+<p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
 <p align="center"><a href="docs/assets/demo-before-after.mp4">有聲影片</a> · <a href="docs/assets/demo_audio/SOURCES.md">重建示範音檔</a></p>
 
 https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
 
-<p align="center"><a href="https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">下載 v1.4.1 CPU 版操作示範（84 秒 · MP4）</a></p>
+<p align="center"><a href="https://github.com/Subaiyaya/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">下載 CPU 版操作示範（v1.4.1 錄製，操作步驟相同 · 84 秒 · MP4）</a></p>
 <p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
 
 [8 秒自製伴奏](docs/assets/demo_audio/SOURCES.md) 的 15.5–20 kHz 能量相對合成原音由 −87.1 提升至 −3.7 dB，80 Hz–14 kHz 誤差 −129.8 dB。單一範例無法代表所有曲風的聽感。
 
 ## 立即試用
 
-[Windows CPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/yc0935019269cloud-create/AirRestore/releases/latest)
+[Windows CPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/Subaiyaya/AirRestore/releases/latest)
 
 **Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩版共用 Overtone 和 Apollo（共 128 MB）。首次啟動先核對舊版模型和相容的 PyTorch，缺少或損毀才下載。預設解除安裝會保留共用檔案，勾選「一併刪除模型與執行套件」會影響兩版。安裝檔尚未簽章。
 

@@ -79,7 +79,7 @@ def integration(version, edition):
         "1.5.0-GPU": "6f0ef51f115aa97f06f6c805cfa0853ab54e78380faf3f7d2eddf3b2c8afa32c",
     }
     name = f"AirRestore-{edition}-Setup.exe"
-    url = f"https://github.com/yc0935019269cloud-create/AirRestore/releases/download/v{version}/{name}"
+    url = f"https://github.com/Subaiyaya/AirRestore/releases/download/v{version}/{name}"
     old = Path(os.environ["RUNNER_TEMP"]) / "legacy"
     local = Path(os.environ["LOCALAPPDATA"])
     new = local / "Programs" / f"AirRestore-WebSetup-{edition}-1.6.3"
