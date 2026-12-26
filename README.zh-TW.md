@@ -4,21 +4,32 @@
     <img src="docs/assets/logo-light.svg" alt="AirRestore" width="320">
   </picture>
 </p>
-<p align="center"><b>把串流伴奏被切掉的高頻補回來，盡量保留原本的混音。</b></p>
-<p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
-<p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
-<p align="center"><a href="docs/assets/demo-before-after.mp4">有聲影片</a> · <a href="docs/assets/demo_audio/SOURCES.md">重建示範音檔</a></p>
+<p align="center"><b>伴奏在 15 kHz 被切了一刀。補上高頻，鈸尾會怎麼變？</b></p>
+<p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><b>▶ 下載 15 秒有聲比較 · MP4</b></a> · <a href="docs/assets/demo_audio/SOURCES.md">示範來源</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">授權</a> · <a href="LICENSE">MIT</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 
-https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
+這段是合成伴奏。Air Restorer（AirRestore）找出頻譜陡降的位置，再把模型估出的高頻混回去。它無法還原原始母帶。
 
-<p align="center"><a href="https://github.com/Subaiyaya/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">下載 CPU 版操作示範（v1.4.1 錄製，操作步驟相同 · 84 秒 · MP4）</a></p>
-<p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
-
-[8 秒自製伴奏](docs/assets/demo_audio/SOURCES.md) 的 15.5–20 kHz 能量相對合成原音由 −87.1 提升至 −3.7 dB，80 Hz–14 kHz 誤差 −129.8 dB。單一範例無法代表所有曲風的聽感。
+<p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="合成伴奏在截頻與補頻之間切換，點圖下載有聲影片" width="620"></a></p>
 
 ## 立即試用
 
 [Windows CPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/Subaiyaya/AirRestore/releases/latest)
+
+**第一次用**　一般 Windows 電腦先選 CPU 版。拖入一段有權使用的 WAV，選 WAV 輸出，按「開始」。在同一拍切換原音和結果，聽鈸尾有沒有多出刺耳的沙聲。沒有明顯截頻時，程式可能直接略過。
+
+<details>
+<summary>看頻譜與重做實驗</summary>
+
+<p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
+
+[8 秒自製伴奏](docs/assets/demo_audio/SOURCES.md) 的 15.5–20 kHz 能量相對合成原音由 −87.1 提升至 −3.7 dB，80 Hz–14 kHz 誤差 −129.8 dB。單一範例無法代表所有曲風的聽感。
+
+[本機有聲影片](docs/assets/demo-before-after.mp4)
+
+</details>
+
+<p align="center"><a href="https://github.com/Subaiyaya/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">下載 CPU 版操作示範（v1.4.1 錄製，操作步驟相同 · 84 秒 · MP4）</a></p>
 
 **Windows x64**　一般電腦選 CPU，有相容 NVIDIA 顯示卡可選 GPU。兩版共用 Overtone 和 Apollo（共 128 MB）。首次啟動先核對舊版模型和相容的 PyTorch，缺少或損毀才下載。預設解除安裝會保留共用檔案，勾選「一併刪除模型與執行套件」會影響兩版。安裝檔尚未簽章。
 
@@ -26,7 +37,7 @@ GPU 全新安裝約需下載 2.59 GB 套件，若缺少兩個模型再加 128 MB
 
 安裝時連網下載 Python（11 MB），首次啟動再從原廠下載並核對執行套件（CPU 約 193 MB、GPU 約 2.59 GB）。保留紙雲進度視窗，若中斷可重開續傳。準備完成後即可離線使用。拖進有權使用的 WAV，按「開始」，在同一拍切換「修復前／修復後」，喜歡再下載。[安裝細節](docs/workflow.md)
 
-- **線上試用**　[Spaces 試用版](space/README.md) 接受可分享的短 WAV，尚未上線。
+- **自行架站**　[Spaces 試用版](space/README.md) 接受可分享的短 WAV，尚未上線。
 - **Colab**　下載[獨立筆記本](colab/AirRestore.ipynb)，在 [Colab](https://colab.research.google.com/) 上傳筆記本，按「全部執行」，加入可上傳給 Google 的檔案或公開網址，再按「開始」。可下載整批 ZIP。免費 GPU 依供應狀況而定。
 - **Pinokio**　附安裝及啟動腳本，限制見[工作流程](docs/workflow.md)。
 - **本機**　音檔留在電腦。未隨附權重時，第一次修復會下載 61.6 MB 的 Overtone 模型並核對雜湊。只分析或自動略過時不下載。
@@ -98,7 +109,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 | AirRestore | 查截斷、聽差異、保留伴奏時間軸 |
 | [Overtone](https://github.com/fakerybakery/overtone)／[Apollo](https://github.com/JusperLee/Apollo) | 使用模型的完整輸出修復壓縮音訊 |
 | [AudioSR](https://github.com/haoheliu/versatile_audio_super_resolution) | 一般音訊升頻到 48 kHz |
-| [RX Spectral Recovery](https://izotope.com/products/rx-advanced) | 音訊修復套件內的對話頻段補償 |
+| [RX Spectral Recovery](https://izotope.com/products/rx-advanced?tab=all-modules) | 音訊修復套件內的對話頻段補償 |
 
 ## 常見問題
 

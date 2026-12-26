@@ -4,21 +4,32 @@
     <img src="docs/assets/logo-light.svg" alt="AirRestore" width="320">
   </picture>
 </p>
-<p align="center"><b>Rebuild missing highs in a backing track while preserving the mix below the cutoff.</b></p>
-<p align="center"><a href="README.zh-TW.md">繁體中文</a> · <a href="NOTICE.md">Licenses</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
-<p align="center"><a href="docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="15 s · A/B" width="620"></a></p>
-<p align="center"><a href="docs/assets/demo-before-after.mp4">Video with sound</a> · <a href="docs/assets/demo_audio/SOURCES.md">Generate demo audio</a></p>
+<p align="center"><b>The backing track cuts off at 15 kHz. What happens to the cymbal tails if you fill in the top end?</b></p>
+<p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><b>▶ Download the 15-second A/B · MP4</b></a> · <a href="docs/assets/demo_audio/SOURCES.md">Demo sources</a></p>
+<p align="center"><a href="README.zh-TW.md">繁體中文</a> · <a href="NOTICE.md">Licenses</a> · <a href="LICENSE">MIT</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 
-https://github.com/user-attachments/assets/d3cc115c-30fc-4f6c-88af-a66b075ad7fb
+This demo uses a synthetic backing track. Air Restorer (AirRestore) looks for a steep drop in the spectrum and blends in an estimate of the missing highs. It cannot recover the original master.
 
-<p align="center"><a href="https://github.com/Subaiyaya/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">Download the CPU walkthrough (recorded on v1.4.1, same steps today · 84 s · MP4 · Traditional Chinese)</a></p>
-<p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
-
-[8-second synthetic test](docs/assets/demo_audio/SOURCES.md) · 15.5–20 kHz power relative to the reference went from −87.1 to −3.7 dB. The 80 Hz–14 kHz error was −129.8 dB. One example cannot predict listening preference.
+<p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><img src="docs/assets/demo-before-after.gif" alt="Synthetic backing track switching between filtered and restored. Download for audio." width="620"></a></p>
 
 ## Try it
 
 [Windows CPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-CPU-Setup.exe) · [Windows GPU](https://github.com/Subaiyaya/AirRestore/releases/latest/download/AirRestore-GPU-Setup.exe) · [SHA-256](https://github.com/Subaiyaya/AirRestore/releases/latest)
+
+**First run** · On Windows, start with the CPU build. Drop in a WAV you have permission to use, choose WAV output and press **Start**. Switch on the same beat. Listen for extra fizz as the cymbal fades. Tracks without a clear cutoff may be bypassed.
+
+<details>
+<summary>Inspect the spectrum and reproduce the test</summary>
+
+<p align="center"><img src="docs/assets/hero-spectrum.png" alt="Synthetic backing track · 15 kHz low-pass" width="800"></p>
+
+[8-second synthetic test](docs/assets/demo_audio/SOURCES.md) · 15.5–20 kHz power relative to the reference went from −87.1 to −3.7 dB. The 80 Hz–14 kHz error was −129.8 dB. One example cannot predict listening preference.
+
+[MP4 in this checkout](docs/assets/demo-before-after.mp4)
+
+</details>
+
+<p align="center"><a href="https://github.com/Subaiyaya/AirRestore/releases/download/v1.4.1/AirRestore-v1.4.1-CPU-demo.mp4">Download the CPU walkthrough (recorded on v1.4.1, same steps today · 84 s · MP4 · Traditional Chinese)</a></p>
 
 **Windows x64** · Choose CPU for general use or GPU for a compatible NVIDIA driver. Both editions share Overtone and Apollo (128 MB). First launch reuses verified models and compatible runtimes from earlier installations. Uninstall preserves them by default. Opting into removal affects both editions. These installers are unsigned.
 
@@ -26,7 +37,7 @@ A fresh GPU runtime needs about 2.59 GB plus 128 MB for missing models. CPU and 
 
 Setup downloads Python (11 MB). First launch downloads verified runtime packages directly from the publishers (CPU 193 MB, GPU 2.59 GB). Keep the progress window open and restart to resume interrupted downloads. After setup you can process locally offline. Drop in an authorized WAV, press Start, compare at the same beat and download a new file. [Installation details](docs/workflow.md)
 
-- **Browser trial** · [Spaces package](space/README.md) for short, shareable WAV clips. No public instance yet.
+- **Self-hosted browser demo** · [Spaces package](space/README.md) for short, shareable WAV clips. No public instance yet.
 - **Colab** · Download [AirRestore.ipynb](colab/AirRestore.ipynb), open [Colab](https://colab.research.google.com/), upload the notebook and choose Run all. Queue files you may upload to Google or authorized links. Press Start, then download individual files or a ZIP. GPU availability varies.
 - **Pinokio** · The included launcher provides Install and Start. See the [workflow guide](docs/workflow.md) for limitations.
 - **Local** · Use the commands below. No audio upload is needed. The first repair downloads 61.6 MB of verified Overtone weights unless bundled. Analysis and automatic bypass work without a model download.
@@ -98,7 +109,7 @@ airrestore docs/assets/demo_audio/before.wav restored.wav --format wav32f --json
 | AirRestore | Verify a cutoff, preview the difference and keep the source timeline |
 | [Overtone](https://github.com/fakerybakery/overtone) or [Apollo](https://github.com/JusperLee/Apollo) | Use a full model output for codec restoration |
 | [AudioSR](https://github.com/haoheliu/versatile_audio_super_resolution) | General-purpose audio super-resolution to 48 kHz |
-| [RX Spectral Recovery](https://izotope.com/products/rx-advanced) | Restore lost frequencies in dialogue inside a broader repair suite |
+| [RX Spectral Recovery](https://izotope.com/products/rx-advanced?tab=all-modules) | Restore lost frequencies in dialogue inside a broader repair suite |
 
 ## FAQ
 
