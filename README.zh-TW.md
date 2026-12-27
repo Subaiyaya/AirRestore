@@ -5,6 +5,7 @@
   </picture>
 </p>
 <p align="center"><b>伴奏在 15 kHz 被切了一刀。補上高頻，鈸尾會怎麼變？</b></p>
+<p align="center"><a href="https://scissorsoundaudio.com/air-restorer/"><b>線上試用 Air Restorer</b></a> · 免安裝，免費 GPU 有額度，忙碌時需排隊。</p>
 <p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><b>▶ 下載 15 秒有聲比較 · MP4</b></a> · <a href="docs/assets/demo_audio/SOURCES.md">示範來源</a></p>
 <p align="center"><a href="README.md">English</a> · <a href="NOTICE.md">授權</a> · <a href="LICENSE">MIT</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 

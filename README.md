@@ -5,6 +5,7 @@
   </picture>
 </p>
 <p align="center"><b>The backing track cuts off at 15 kHz. What happens to the cymbal tails if you fill in the top end?</b></p>
+<p align="center"><a href="https://scissorsoundaudio.com/air-restorer/"><b>Try Air Restorer online</b></a> · No installation needed. Free GPU time is limited and requests may queue.</p>
 <p align="center"><a href="https://raw.githubusercontent.com/Subaiyaya/AirRestore/main/docs/assets/demo-before-after.mp4"><b>▶ Download the 15-second A/B · MP4</b></a> · <a href="docs/assets/demo_audio/SOURCES.md">Demo sources</a></p>
 <p align="center"><a href="README.zh-TW.md">繁體中文</a> · <a href="NOTICE.md">Licenses</a> · <a href="LICENSE">MIT</a> · <a href="https://colab.research.google.com/github/Subaiyaya/AirRestore/blob/main/colab/AirRestore.ipynb"><img alt="Colab notebook" src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>
 
